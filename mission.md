@@ -1,17 +1,14 @@
-# Agent Mission (Example)
+# Agent Mission
 
-**Objective:** Example task — build a stock analysis agent.
+**Objective:** Build a multi-stage reasoning agent integrating CoT and CaP for physically and emotionally aware robotics or animations.
 
 ## Description
-This example agent should be able to take a stock ticker symbol (e.g., "GOOGL", "AAPL") and provide a comprehensive analysis including:
-1.  Current price and recent performance.
-2.  Latest news headlines related to the company.
-3.  A summary of analyst ratings.
+The agent bridges the semantic gap between high-level emotional instructions (e.g., "Angry robot picking up hot cup") and Code as Policies (CaP) keyframe generation. Using a Chain-of-Thought (CoT) pipeline mimicking a Senior Animator instructing a Junior Animator, the agent:
+1. Parses natural language instructions + fine-tuned few-shot examples.
+2. Expands the instruction into detailed keyframe steps (natural language).
+3. Transmits the generated keyframes to the downstream CaP module to generate executable code.
 
 ## Success Criteria
-- The agent can successfully retrieve real-time data.
-- The output is a concise, readable report.
-- The agent handles invalid tickers gracefully.
-
-## Note
-This file is a replaceable example mission. Update it to match your project goal.
+- Accurately generates detailed CoT keyframes expressing object physics and abstract emotion.
+- Valid integration flow connecting CoT output to downstream CaP system.
+- Follows Antigravity Directives and strict architecture standards.

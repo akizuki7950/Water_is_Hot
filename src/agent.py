@@ -40,6 +40,7 @@ class GeminiAgent:
         self._latest_retrieved_memory = ""
         self.mcp_manager = None  # Will be initialized if MCP is enabled
         self.use_openai_backend = False  # Use OpenAI-compatible backend when configured
+        self.total_tokens_used = 0  # To track token usage across the agent's lifespan
 
         # Dynamically load all tools from src/tools/ directory
         self.available_tools: Dict[str, Callable[..., Any]] = self._load_tools()
@@ -56,19 +57,18 @@ class GeminiAgent:
         except ImportError:
             print("⚠️ Skills loader not found, skipping skills.")
 
-        print(
-            f"🤖 Initializing {self.settings.AGENT_NAME} with model {self.settings.GEMINI_MODEL_NAME}..."
-        )
-        print(
-            f"   📦 Discovered {len(self.available_tools)} tools: {', '.join(list(self.available_tools.keys())[:10])}{'...' if len(self.available_tools) > 10 else ''}"
-        )
+        try:
+            print(
+                f"🤖 Initializing {self.settings.AGENT_NAME} with model {self.settings.GEMINI_MODEL_NAME}..."
+            )
+            print(
+                f"   📦 Discovered {len(self.available_tools)} tools: {', '.join(list(self.available_tools.keys())[:10])}{'...' if len(self.available_tools) > 10 else ''}"
+            )
+        except UnicodeEncodeError:
+            print(f"Initializing {self.settings.AGENT_NAME} with model {self.settings.GEMINI_MODEL_NAME}...")
+            print(f"Discovered {len(self.available_tools)} tools.")
 
-        # Initialize the GenAI client if credentials are available. Some test
-        # environments do not provide a Google API key, so fall back to a
-        # lightweight dummy client that returns a canned response. This keeps
-        # the agent usable in tests without external network access.
-        # When running under pytest, prefer a dummy client to keep tests
-        # deterministic even if an API key is present in the environment.
+
         running_under_pytest = (
             "PYTEST_CURRENT_TEST" in os.environ or "pytest" in sys.modules
         )
@@ -88,37 +88,21 @@ class GeminiAgent:
 
             self.client = _DummyClient()
         else:
-            try:
-                # If a Google API key is provided, prefer Gemini.
-                if self.settings.GOOGLE_API_KEY:
-                    self.client = genai.Client(api_key=self.settings.GOOGLE_API_KEY)
+            # If a Google API key is provided, prefer Gemini.
+            if self.settings.GOOGLE_API_KEY:
+                self.client = genai.Client(api_key=self.settings.GOOGLE_API_KEY)
+            else:
+                # If no Google key but an OpenAI-compatible endpoint is set,
+                # route generations through the OpenAI proxy (e.g., local Ollama).
+                if self.settings.OPENAI_BASE_URL:
+                    self.use_openai_backend = True
+                    print(
+                        f"🔄 Using OpenAI-compatible backend at {self.settings.OPENAI_BASE_URL} "
+                        f"with model {self.settings.OPENAI_MODEL}"
+                    )
+                    self.client = None  # Not used when proxying to OpenAI
                 else:
-                    # If no Google key but an OpenAI-compatible endpoint is set,
-                    # route generations through the OpenAI proxy (e.g., local Ollama).
-                    if self.settings.OPENAI_BASE_URL:
-                        self.use_openai_backend = True
-                        print(
-                            f"🔄 Using OpenAI-compatible backend at {self.settings.OPENAI_BASE_URL} "
-                            f"with model {self.settings.OPENAI_MODEL}"
-                        )
-                        self.client = None  # Not used when proxying to OpenAI
-                    else:
-                        raise ValueError("No GOOGLE_API_KEY or OPENAI_BASE_URL configured")
-            except Exception as e:
-                print(f"⚠️ genai client not initialized: {e}")
-
-                class _DummyClientFallback:
-                    class _Models:
-                        def generate_content(self, model, contents):
-                            class _R:
-                                text = "I have completed the task"
-
-                            return _R()
-
-                    def __init__(self):
-                        self.models = self._Models()
-
-                self.client = _DummyClientFallback()
+                    raise RuntimeError("Missing GOOGLE_API_KEY in .env file or environment variables. Please set it to proceed.")
 
     def _ensure_workspace_paths(self) -> None:
         """Create required workspace directories using anchored paths."""
@@ -206,10 +190,16 @@ class GeminiAgent:
                             and obj.__module__ == f"src.tools.{module_name}"
                         ):
                             tools[name] = obj
-                            print(f"   ✓ Loaded tool: {name} from {module_name}.py")
+                            try:
+                                print(f"   ✓ Loaded tool: {name} from {module_name}.py")
+                            except UnicodeEncodeError:
+                                print(f"   Loaded tool: {name} from {module_name}.py")
 
             except Exception as e:
-                print(f"   ⚠️ Failed to load tools from {tool_file.name}: {e}")
+                try:
+                    print(f"   ⚠️ Failed to load tools from {tool_file.name}: {e}")
+                except UnicodeEncodeError:
+                    print(f"   Failed to load tools from {tool_file.name}: {e}")
 
         return tools
 
@@ -246,7 +236,10 @@ class GeminiAgent:
              context_parts.append(f"\n--- SKILLS DOCUMENTATION ---\n{self.skill_docs}")
 
         if context_parts:
-            print(f"   📚 Loaded context from {len(context_parts)} file(s)")
+            try:
+                print(f"   📚 Loaded context from {len(context_parts)} file(s)")
+            except UnicodeEncodeError:
+                print(f"   Loaded context from {len(context_parts)} file(s)")
 
         return "\n".join(context_parts)
 
@@ -281,10 +274,29 @@ class GeminiAgent:
             except Exception as exc:
                 return f"[openai-backend-error] {exc}"
 
-        response_obj = self.client.models.generate_content(
-            model=self.settings.GEMINI_MODEL_NAME,
-            contents=prompt,
-        )
+        try:
+            response_obj = self.client.models.generate_content(
+                model=self.settings.GEMINI_MODEL_NAME,
+                contents=prompt,
+            )
+        except Exception as exc:
+            err_msg = str(exc)
+            if "429" in err_msg or "RESOURCE_EXHAUSTED" in err_msg:
+                return "⚠️ [API 限制] 目前您的 Gemini API (Free Tier) 請求額度已滿，已觸發保護機制。請等待大約一分鐘後再次重新執行指令即可！"
+            return f"[API Error] {err_msg}"
+            
+        # Token Tracking
+        usage = getattr(response_obj, "usage_metadata", None)
+        if usage:
+            prompt_tokens = getattr(usage, "prompt_token_count", 0)
+            candidate_tokens = getattr(usage, "candidates_token_count", 0)
+            total_tokens = getattr(usage, "total_token_count", prompt_tokens + candidate_tokens)
+            self.total_tokens_used += total_tokens
+            try:
+                print(f"   📊 [Token Usage] Prompt: {prompt_tokens} | Response: {candidate_tokens} | Total this turn: {total_tokens}")
+            except UnicodeEncodeError:
+                pass
+            
         # Safely handle cases where the API or dummy client returns None or a structure without a text attribute
         text = getattr(response_obj, "text", None)
         if text is None:
@@ -388,7 +400,10 @@ class GeminiAgent:
             "Output your thought process in a <thought> block, followed by a <plan> block."
         )
         
-        print(f"\n🤔 <thought> Deep Thinking about: '{task}'...")
+        try:
+            print(f"\n🤔 <thought> Deep Thinking about: '{task}'...")
+        except UnicodeEncodeError:
+            print(f"\n<thought> Deep Thinking about: '{task}'...")
         thought_response = self._call_gemini(thinking_prompt)
         print(f"{thought_response}\n</thought>\n")
         return thought_response
@@ -440,7 +455,96 @@ class GeminiAgent:
             formatted_context = self._format_context_messages(context_messages)
             initial_prompt = f"{formatted_context}\n\nCurrent Task: {task}"
 
-            print("💬 Sending request to Gemini...")
+            try:
+                print("💬 Sending request to Gemini...")
+            except UnicodeEncodeError:
+                print("Sending request to Gemini...")
+            
+            # --- EMOTION + CAP TWO-STAGE MODIFICATION START ---
+            import json
+            from src.emotion_cot import generate_emotion_cot_keyframes
+            
+            # Use Gemini to classify the user's intent to branch out logic
+            intent_prompt = f"""
+            Analyze the user's task and the conversational context. What is the user's intent?
+            Reply ONLY with one of the following JSON strings:
+            {{"intent": "INIT_MOTION"}} - The user is asking for a brand new physical action with emotion/properties (e.g. "Pick up the hot cup angrily").
+            {{"intent": "COMMENT_MOTION"}} - The user is suggesting modifications to a previously generated motion plan (e.g. "Make it slower", "The cup is too hot, be more careful").
+            {{"intent": "APPROVE_MOTION"}} - The user is approving the generated keyframes and asking to proceed with generating the code (e.g. "Looks good, generate code", "確認並轉換為程式碼").
+            {{"intent": "OTHER"}} - None of the above.
+            
+            User Task: {task}
+            """
+            
+            intent_response = self._call_gemini(intent_prompt)
+            try:
+                cleaned = intent_response.strip().strip('`').strip()
+                if cleaned.startswith('json'):
+                     cleaned = cleaned[4:].strip()
+                intent_data = json.loads(cleaned)
+                user_intent = intent_data.get("intent", "OTHER")
+            except Exception:
+                user_intent = "OTHER"
+                if "INIT_MOTION" in intent_response: user_intent = "INIT_MOTION"
+                elif "COMMENT_MOTION" in intent_response: user_intent = "COMMENT_MOTION"
+                elif "APPROVE_MOTION" in intent_response: user_intent = "APPROVE_MOTION"
+            
+            if user_intent in ["INIT_MOTION", "COMMENT_MOTION"]:
+                try:
+                    print(f"🧠 [Emotion CoT] {user_intent} intent detected. Generating detailed keyframes...")
+                except UnicodeEncodeError:
+                    print(f"[Emotion CoT] {user_intent} intent detected...")
+                
+                # Fetch recent context if it's a comment
+                recent_history = ""
+                if user_intent == "COMMENT_MOTION":
+                    # Get last few messages to capture the previous keyframes and discussion
+                    recent_msgs = self.memory.get_history()[-6:] 
+                    for rmsg in recent_msgs:
+                        recent_history += f"{rmsg.get('role', 'unknown').upper()}: {rmsg.get('content', '')}\n"
+                
+                cot_result = generate_emotion_cot_keyframes(self, task, previous_context=recent_history)
+                
+                if cot_result and cot_result.keyframes:
+                    try:
+                        print("🧠 [Emotion CoT] Keyframes generated successfully. Pausing for user review.")
+                    except UnicodeEncodeError:
+                        print("[Emotion CoT] Keyframes generated successfully.")
+                    
+                    keyframe_text = "Here are the detailed motion keyframes for your review:\n\n"
+                    for i, k in enumerate(cot_result.keyframes, 1):
+                        keyframe_text += f"{i}. {k}\n"
+                    
+                    keyframe_text += "\n如果這份計畫沒有問題，請回覆「確認並轉換為程式碼」。若需要調整（例如太快、太大力），請直接輸入您的修改建議。"
+                    
+                    # Store as assistant response and RETURN immediately to break the loop (Two-stage)
+                    self.memory.add_entry("assistant", keyframe_text)
+                    return keyframe_text
+                else:
+                    try:
+                        print("⚠️ [Emotion CoT] Failed to generate keyframes. Proceeding normally.")
+                    except UnicodeEncodeError:
+                        print("[Emotion CoT] Failed to generate keyframes.")
+
+            elif user_intent == "APPROVE_MOTION":
+                try:
+                    print("✅ [Emotion CoT] User approved. Retrieving previous keyframes to generate CaP code...")
+                except UnicodeEncodeError:
+                    print("[Emotion CoT] User approved. Retrieving previous keyframes...")
+                
+                # Try to extract the last keyframes generated from memory
+                last_keyframes_str = ""
+                for msg in reversed(self.memory.get_history()[:-1]): # Exclude the very last message which is user's "approval"
+                    if msg.get('role') == 'assistant' and "Here are the detailed motion keyframes for your review" in msg.get('content', ''):
+                        last_keyframes_str = msg['content']
+                        break
+                
+                if last_keyframes_str:
+                     initial_prompt += f"\n\n--- EMOTION CoT APPROVED KEYFRAMES ---\nThe user has approved the following motion plan. Please translate these precise keyframes into executable CaP (Code as Policies) Python code:\n{last_keyframes_str}"
+                else:
+                     initial_prompt += f"\n\n--- EMOTION CoT APPROVED KEYFRAMES ---\nPlease proceed with generating the CaP Python code based on the established context in history."
+            # --- EMOTION + CAP TWO-STAGE MODIFICATION END ---
+            
             first_reply = self._call_gemini(initial_prompt)
             tool_name, tool_args = self._extract_tool_call(first_reply)
 
@@ -511,6 +615,13 @@ class GeminiAgent:
         if self.mcp_manager:
             print("🔌 Shutting down MCP connections...")
             self.mcp_manager.shutdown()
+            
+        if hasattr(self, 'total_tokens_used') and self.total_tokens_used > 0:
+            try:
+                print(f"\n📈 [Session Summary] Total Tokens Consumed: {self.total_tokens_used}")
+            except UnicodeEncodeError:
+                print(f"\n[Session Summary] Total Tokens Consumed: {self.total_tokens_used}")
+                
         print("👋 Agent shutdown complete.")
 
     def get_mcp_status(self) -> Dict[str, Any]:

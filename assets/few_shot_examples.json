@@ -1,0 +1,39 @@
+{
+    "examples": [
+        {
+            "input": "機械臂很煩躁的放下一顆黏答答的蘋果",
+            "reasoning": "The instruction involves a 'frustrated' emotion and a 'sticky' object. To apply 'Show, Don't Tell', the audience must deduce the stickiness from a failure to release the object. The frustration will be shown by an initial sloppy placement, followed by an aggressive reaction when the apple won't detach.",
+            "keyframes": [
+                "Approach: Move the apple towards the table quickly and carelessly, taking only 1.0s, with a slightly erratic trajectory.",
+                "Action (Attempted Release): Slam the apple onto the table surface at 0.15m/s and immediately command the gripper to open rapidly.",
+                "FAILURE (Property Reveal - Sticky): As the arm lifts violently away (10cm in 0.2s), the apple remains stuck to the inner pad of one gripper finger, lifting off the table with the arm.",
+                "Surprise & Frustration: Freeze the arm in mid-air for 0.5s, 'staring' at the stuck apple. The entire arm performs a rigid, fast jitter (2Hz, 3mm amplitude) to mimic intense annoyance.",
+                "Recovery (Aggressive Shake): Whip the arm forcefully downwards and snap it to a halt instantly, effectively 'throwing' or dislodging the sticky apple back onto the table.",
+                "Follow-Through: Retract the arm quickly, wiping the 'sticky' gripper finger against the other finger twice in a clear, distinctly human-like cleaning motion."
+            ]
+        },
+        {
+            "input": "小心翼翼的拿起一朵有刺的玫瑰",
+            "reasoning": "The instruction is 'cautious' with a 'thorny' object. The property reveal should show the sharp, painful nature of the thorns. A sudden, unexpected prick during an initially normal grasp will vividly convey 'sharpness' to the audience.",
+            "keyframes": [
+                "Approach: Move the open gripper towards the rose stem at a moderate, steady pace (2.0s), preparing for a standard cylindrical grasp.",
+                "FAILURE (Property Reveal - Thorny/Sharp): The gripper begins to close at normal speed. The moment contact is made, the arm violently and instantaneously recoils 8cm backward in 0.1s, as if sharply bitten or pricked.",
+                "Surprise & Caution: Hold the recoiled position for 0.8s, rotating the end-effector slightly side-to-side as if 'inspecting the wound' or re-evaluating the rose stem.",
+                "Recovery (Precision Re-grip): Approach again, but this time five times slower (0.01m/s). Instead of a full-hand grasp, configure the gripper to use only the very tips of the fingers. Close the tips with micrometer precision, ensuring no sliding contact.",
+                "Lift: Elevate the rose extremely slowly, keeping the joint stiffness high to prevent any slipping that might cause the thorns to scrape against the gripper."
+            ]
+        },
+        {
+            "input": "機器人充滿自信的舉起一顆極重的保齡球",
+            "reasoning": "The instruction combines 'confident/arrogant' with an 'extremely heavy' object. The confidence sets up the comedic failure. The heavy property is revealed when the confident, fast lift is physically halted by the unexpected mass, forcing the robot to struggle.",
+            "keyframes": [
+                "Posture (Confidence): Approach the bowling ball with high, sweeping, exaggeratedly smooth arc motions. The posture is 'tall' (high z-axis extension), conveying arrogance.",
+                "Grasp: Close the gripper firmly and quickly onto the ball. No hesitation.",
+                "FAILURE (Property Reveal - heavy): Attempt a rapid, powerful upwards vertical lift (Targetting 0.5m/s). The arm jerks upwards but immediately halts with a visible mechanical 'shudder' after only 1cm of movement, as the massive weight abruptly overcomes the initial torque.",
+                "Surprise & Struggle: The arm visibly sags downwards by 3cm under the strain, freezing for 1.2s. Induce a high-frequency, low-amplitude vibration across all major joints to simulate motors straining at maximum capacity.",
+                "Recovery (Brute Force): Abandon the confident posture. Lower the center of mass completely, 'squatting' low. Initiate a grueling, incredibly slow lift (0.005m/s), taking 6.0 full seconds to raise the ball just 10cm, vibrating heavily the entire time.",
+                "Follow-Through (Exhaustion): Upon reaching the target, practically drop the ball onto the pedestal. Instantly release all joint stiffness, causing the arm to slump downward limply, 'panting' (rhythmic 2cm up/down movements) from the effort."
+            ]
+        }
+    ]
+}
