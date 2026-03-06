@@ -153,6 +153,7 @@ class PyBulletGUI:
                 "get_current_position": self.env.get_current_position,
                 "move_arc": self.env.move_arc,
                 "goto_position": self.env.goto_position,
+                "track_and_approach": self.env.track_and_approach,
                 "set_arm_posture": self.env.set_arm_posture,
                 "set_impedance": self.env.set_impedance,
                 "apply_vibration": self.env.apply_vibration,

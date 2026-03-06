@@ -10,6 +10,8 @@ Relevant Retrieved Memory Snippets:
    They complete the motion before returning. Do NOT add `time.sleep()` after them.
 3. Do NOT track end-effector position manually with variables like `current_ee_pos`.
    Use `get_current_position()` whenever you need the current position.
+   IMPORTANT GEOMETRY: `goto_position(target)` moves the KUKA ARM WRIST. The hand extends ~0.15m (15cm) below the wrist. 
+   When grasping, you MUST add +0.15m to your target Z coordinate so the wrist stays physically high enough and the hand doesn't crash into the table or object!
 4. Use `idle_breathing(duration)` instead of `time.sleep()` for intentional pauses (freeze, hesitation, etc.)
 5. The workspace has a minimum Z height. The system will auto-clamp targets that go too low.
 
@@ -21,7 +23,8 @@ Relevant Retrieved Memory Snippets:
 
 # MOTION (all BLOCKING - no time.sleep needed after)
 # move_arc(target_pos, via_point_offset, speed_profile='ease_in_out')  # Arc trajectory
-# goto_position(target_pos)                                # Direct linear move
+# goto_position(target_pos)                                # Direct linear move to a static point
+# track_and_approach(object_name: str, hover_distance_z: float, duration_s: float) # Real-time tracking during approach to account for moving objects
 # idle_breathing(duration_s=1.0)                          # Natural breathing oscillation during pauses (replaces time.sleep)
 
 # CONTROL
@@ -40,13 +43,13 @@ def execute_task():
     cup_pos = get_object_position("水杯")
     tx, ty, tz = cup_pos[0], cup_pos[1], cup_pos[2]
     
-    # Approach from above (orientation is automatic: palm down)
-    goto_position([tx, ty, tz + 0.15])   # Hover 15cm above
-    goto_position([tx, ty, tz + 0.02])   # Descend to 2cm above cup
+    # Approach from above with REAL-TIME tracking
+    # The hand is ~0.15m long. We hover the WRIST at (0.15 + 0.02)m above the cup center.
+    track_and_approach("水杯", hover_distance_z=0.17, duration_s=4.0)
     
     # Attempt grip
     gripper_close(speed=0.5, force=0.3)
-    move_arc([tx, ty, tz + 0.05], via_point_offset=[0,0,0])  # Try to lift 5cm
+    move_arc([tx, ty, tz + 0.15 + 0.05], via_point_offset=[0,0,0])  # Try to lift palm 5cm above cup
     
     # Simulate slip failure
     gripper_close(speed=1.0, force=0.0)   # Grip lost
