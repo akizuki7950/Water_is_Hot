@@ -1,0 +1,225 @@
+=== TASK INPUT ===
+機械臂展現憤怒的情感並拿起一個很冰的水杯
+
+=== COT KEYFRAMES ===
+Here are the detailed motion keyframes generated:
+
+1.  **Anticipation (Angry Approach):** The arm moves quickly and stiffly towards the water glass, not smoothly but with sharp, almost aggressive, angular trajectories (0.8s travel time). The gripper fingers are splayed open wide, as if preparing to slam down.
+2.  **Action (Aggressive Initial Grasp):** The arm descends rapidly onto the glass, closing the gripper fingers with excessive, almost violent force (0.2s duration). The intention is to grab it without any hesitation.
+3.  **FAILURE (Property Reveal - Ice-Cold Flitch):** *Immediately* upon full contact, the unexpected cold causes the arm to violently recoil upwards and slightly backward by 12cm in an instantaneous 0.1s, as if shocked or burned. During this recoil, the gripper momentarily spasms open slightly (0.05s) before snapping shut again, almost dropping the glass.
+4.  **Surprise & Annoyance:** The arm freezes in the recoiled position for 0.7s, 'staring' intently at the glass. A high-frequency, low-amplitude jitter (6Hz, 2mm amplitude) visibly shakes the gripper and wrist, indicating a mix of surprise and intense irritation at the unpleasant cold. One gripper finger might rapidly tap against the other twice, as if shaking off a discomfort.
+5.  **Recovery & Re-engage (Angry Determination):** The arm snaps back down towards the glass with renewed, *angry* determination (0.3s descent), no longer tentative. It grasps the glass very firmly and stiffly, applying 20% more grip force than normal, as if daring the cold to affect it again.
+6.  **Lift (Forceful but Stiff):** The arm lifts the glass directly and quickly, but maintains extremely high joint stiffness, giving the motion a rigid, 'impatient' quality. The path is direct, no wasted movement.
+7.  **Follow-Through (Lingering Discomfort & Anger):** After placing the glass down decisively, the arm retracts with a sharp, angular motion. The gripper fingers remain slightly tensed and perform a rapid, rhythmic 'clench-release' micro-movement (3 cycles in 0.6s), as if still flexing away the lingering cold sensation or expressing residual anger. The entire arm holds a rigid, 'aggrieved' posture for 1.0s before relaxing.
+
+
+=== CAP CODE RESULT ===
+```python
+import time
+
+# --- Virtual Robotics APIs (CaP) ---
+# These are placeholder functions for the actual robot commands.
+# In a real scenario, these would interact with the robot's control system.
+# For this exercise, they will just print actions.
+
+def move_arc(target_pos, via_point_offset, speed_profile='ease_in_out'):
+    """
+    Form an arc trajectory for the robotic arm's end-effector.
+    target_pos: [x, y, z] in meters.
+    via_point_offset: [dx, dy, dz] relative to target_pos, to define the arc shape.
+    speed_profile: 'ease_in_out' (default), 'linear', etc.
+    """
+    print(f"  -> move_arc(target_pos={target_pos}, via_point_offset={via_point_offset}, speed_profile='{speed_profile}')")
+
+def set_arm_posture(elbow_elevation):
+    """
+    Null-space IK posture control.
+    elbow_elevation: float, typically between 0.0 (low) and 1.0 (high).
+    """
+    print(f"  -> set_arm_posture(elbow_elevation={elbow_elevation})")
+
+def set_impedance(stiffness_k, damping_d):
+    """
+    Dynamic stiffness control (low=bouncy, high=stiff).
+    stiffness_k: float, typically between 0.0 and 1.0.
+    damping_d: float, typically between 0.0 and 1.0.
+    """
+    print(f"  -> set_impedance(stiffness_k={stiffness_k}, damping_d={damping_d})")
+
+def apply_vibration(axis, frequency_hz, amplitude_m, duration_s):
+    """
+    Compound vibration perturbation.
+    axis: 'x', 'y', 'z', 'all'.
+    frequency_hz: Frequency in Hertz.
+    amplitude_m: Amplitude in meters.
+    duration_s: Duration in seconds.
+    """
+    print(f"  -> apply_vibration(axis='{axis}', frequency_hz={frequency_hz}, amplitude_m={amplitude_m}, duration_s={duration_s})")
+    if duration_s > 0:
+        time.sleep(duration_s) # Simulate blocking call for vibration duration
+
+def gripper_close(speed, force):
+    """
+    Control grasp speed and power.
+    speed: float, typically between 0.0 (slow) and 1.0 (fast).
+    force: float, typically between 0.0 (weak) and 1.0 (strong).
+    """
+    print(f"  -> gripper_close(speed={speed}, force={force})")
+
+# --- End Virtual Robotics APIs ---
+
+# Define initial parameters and water cup location
+# Assume the water cup is centered at these coordinates relative to the robot base.
+CUP_X, CUP_Y, CUP_Z = 0.4, 0.1, 0.08 # Water cup base position in meters
+
+# Arm's current end-effector position (initialized to a safe pre-approach)
+current_ee_pos = [CUP_X, CUP_Y - 0.2, CUP_Z + 0.3] # Starting position, slightly away and above
+
+print("Starting task: Robotic arm displays angry emotion and picks up a very cold water cup.")
+
+# 1. Anticipation (Angry Approach)
+print("\n--- Keyframe 1: Anticipation (Angry Approach) ---")
+print("Arm moves quickly and stiffly towards the water glass with sharp, aggressive trajectories.")
+set_impedance(stiffness_k=0.9, damping_d=0.8) # Stiff, aggressive
+set_arm_posture(elbow_elevation=0.2) # Low elbow, aggressive posture
+
+# Pre-grasp position, slightly above the cup
+pre_grasp_pos = [CUP_X, CUP_Y, CUP_Z + 0.1] # 10cm above cup
+# Use a small via_point_offset for a sharp, direct approach
+move_arc(pre_grasp_pos, via_point_offset=[0.02, 0.02, 0.0], speed_profile='ease_in_out')
+time.sleep(0.8) # Simulate 0.8s travel time
+current_ee_pos = pre_grasp_pos # Update current position
+
+print("  Gripper fingers splayed open wide, as if preparing to slam down.")
+gripper_close(speed=1.0, force=0.0) # Fully open gripper
+
+
+# 2. Action (Aggressive Initial Grasp)
+print("\n--- Keyframe 2: Action (Aggressive Initial Grasp) ---")
+print("Arm descends rapidly onto the glass, closing the gripper fingers with excessive, almost violent force.")
+
+# Descend rapidly to grasp height
+grasp_pos = [CUP_X, CUP_Y, CUP_Z + 0.05] # Mid-point for gripper on cup
+move_arc(grasp_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.2) # Rapid descent
+current_ee_pos = grasp_pos # Update current position
+
+# Close gripper with excessive, violent force
+gripper_close(speed=1.0, force=1.0) # Fast speed, max force
+time.sleep(0.2) # 0.2s duration for closure
+
+
+# 3. FAILURE (Property Reveal - Ice-Cold Flitch)
+print("\n--- Keyframe 3: FAILURE (Property Reveal - Ice-Cold Flitch) ---")
+print("Immediate contact: arm violently recoils upwards and slightly backward by 12cm in 0.1s.")
+
+# Violent recoil upwards and slightly backward
+recoil_pos = [current_ee_pos[0], current_ee_pos[1] - 0.05, current_ee_pos[2] + 0.12] # Backward (Y), Upward (Z)
+move_arc(recoil_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.1) # Instantaneous 0.1s recoil
+current_ee_pos = recoil_pos # Update current position
+
+print("  Gripper momentarily spasms open slightly (0.05s) before snapping shut again.")
+gripper_close(speed=1.0, force=0.0) # Spasm open
+time.sleep(0.05)
+gripper_close(speed=1.0, force=1.0) # Snap shut again (with max force)
+time.sleep(0.05)
+
+
+# 4. Surprise & Annoyance
+print("\n--- Keyframe 4: Surprise & Annoyance ---")
+print("Arm freezes in recoiled position for 0.7s, 'staring' intently at the glass. High-frequency jitter.")
+set_impedance(stiffness_k=1.0, damping_d=1.0) # Rigid freeze
+time.sleep(0.7) # Freeze duration
+
+print("  High-frequency, low-amplitude jitter (6Hz, 2mm amplitude) shakes gripper and wrist.")
+apply_vibration(axis='all', frequency_hz=6.0, amplitude_m=0.002, duration_s=0.5) # Jitter
+
+print("  One gripper finger rapidly taps against the other twice (simulated).")
+# Simulate tap by rapidly opening/closing gripper slightly
+gripper_close(speed=1.0, force=0.8) # Slight open
+time.sleep(0.05)
+gripper_close(speed=1.0, force=0.9) # Tap 1
+time.sleep(0.1)
+gripper_close(speed=1.0, force=0.8) # Slight open
+time.sleep(0.05)
+gripper_close(speed=1.0, force=0.9) # Tap 2
+time.sleep(0.1)
+
+
+# 5. Recovery & Re-engage (Angry Determination)
+print("\n--- Keyframe 5: Recovery & Re-engage (Angry Determination) ---")
+print("Arm snaps back down towards the glass with renewed, angry determination (0.3s descent).")
+set_impedance(stiffness_k=0.95, damping_d=0.9) # Renewed, angry stiffness
+set_arm_posture(elbow_elevation=0.3) # Determined posture
+
+# Snap back down to grasp height
+move_arc(grasp_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.3) # 0.3s descent
+current_ee_pos = grasp_pos # Update current position
+
+print("  Grasps the glass very firmly and stiffly, applying 20% more grip force than normal.")
+gripper_close(speed=0.7, force=0.9) # Firm grip, slightly less speed for control, higher force (e.g., 0.9, assuming normal is ~0.75)
+time.sleep(0.2) # Duration for firm grasp
+
+
+# 6. Lift (Forceful but Stiff)
+print("\n--- Keyframe 6: Lift (Forceful but Stiff) ---")
+print("Arm lifts the glass directly and quickly, maintaining extremely high joint stiffness.")
+set_impedance(stiffness_k=1.0, damping_d=1.0) # Extremely high joint stiffness for rigid, impatient lift
+
+# Lift directly and quickly
+lift_height = 0.2 # Lift 20cm
+lift_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] + lift_height]
+move_arc(lift_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.6) # Quick lift duration
+current_ee_pos = lift_pos # Update current position
+
+
+# 7. Follow-Through (Lingering Discomfort & Anger)
+print("\n--- Keyframe 7: Follow-Through (Lingering Discomfort & Anger) ---")
+print("After placing the glass down decisively, arm retracts with sharp, angular motion.")
+
+# Move to placement location (e.g., table)
+place_pos_pre = [CUP_X + 0.2, CUP_Y - 0.1, CUP_Z + 0.15] # Target placement, slightly above
+move_arc(place_pos_pre, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.7)
+current_ee_pos = place_pos_pre
+
+# Place down decisively
+place_pos_final = [CUP_X + 0.2, CUP_Y - 0.1, CUP_Z + 0.05] # Final resting height
+move_arc(place_pos_final, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.3)
+current_ee_pos = place_pos_final
+
+gripper_close(speed=0.5, force=0.0) # Release the glass decisively
+time.sleep(0.2)
+
+print("  Retracts with a sharp, angular motion.")
+retract_pos = [current_ee_pos[0] - 0.1, current_ee_pos[1] - 0.1, current_ee_pos[2] + 0.2] # Sharp, angular retraction
+move_arc(retract_pos, via_point_offset=[0.05, -0.05, 0], speed_profile='ease_in_out')
+time.sleep(0.5)
+current_ee_pos = retract_pos
+
+print("  Gripper fingers perform rapid, rhythmic 'clench-release' micro-movement (3 cycles in 0.6s).")
+for _ in range(3):
+    gripper_close(speed=1.0, force=0.9) # Clench
+    time.sleep(0.1)
+    gripper_close(speed=1.0, force=0.0) # Release
+    time.sleep(0.1)
+time.sleep(0.1) # Final pause for 0.6s total
+
+print("  Entire arm holds a rigid, 'aggrieved' posture for 1.0s before relaxing.")
+set_impedance(stiffness_k=0.9, damping_d=0.9) # Aggrieved posture stiffness
+set_arm_posture(elbow_elevation=0.1) # Lower elbow, more rigid stance
+time.sleep(1.0) # Hold aggrieved posture
+
+# Relax at the very end
+print("  Arm relaxing.")
+set_impedance(stiffness_k=0.3, damping_d=0.4)
+set_arm_posture(elbow_elevation=0.5)
+move_arc([0.3, 0.0, 0.4], via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(1.0)
+
+print("\nMission complete: Robotic arm displayed angry emotion and picked up a very cold water cup.")
+```

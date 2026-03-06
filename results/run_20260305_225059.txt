@@ -1,0 +1,240 @@
+=== TASK INPUT ===
+機械臂展現愉快的情感並拿起一個很冰的水杯
+
+=== COT KEYFRAMES ===
+Here are the detailed motion keyframes generated:
+
+1.  **Anticipation (Joyful Approach):** The arm initiates a wide, buoyant arc towards the water glass. Its path is characterized by slight upward oscillations (1cm amplitude, 1.5Hz) as if 'skipping'. The gripper is wide open and friendly, approaching the glass with an initial, almost playful speed (0.2m/s), completing the approach in 1.5s.
+2.  **Action (Confident Grasp):** The arm hovers briefly (0.3s pause) above the glass, then descends with a confident, smooth motion. The gripper closes moderately quickly (0.4s duration) around the glass, indicating no initial expectation of an issue.
+3.  **FAILURE (Property Reveal - Extreme Cold):** The *instant* the gripper fingers make full contact with the glass, the entire arm performs an extremely rapid, involuntary backward jerk (8cm retraction in 0.1s). Simultaneously, the gripper fingers rapidly clench and release once (0.05s open, 0.05s close), like a sharp, painful reflex, revealing the shocking coldness.
+4.  **Surprise & Exaggeration (Shivering/Shaking):** The arm holds the recoiled position for 0.9s, visibly 'shivering'. This is expressed as a high-frequency, low-amplitude oscillation across all major joints (5mm amplitude, 8Hz frequency) for 0.5s, as if trying to shake off the chill. The end-effector might also perform a quick side-to-side rotation (5 degrees each way, 3Hz) as if 'inspecting' its cold fingers.
+5.  **Recovery (Mirthful but Quick Re-engagement):** The joyful emotion quickly reasserts itself, but with a newfound respect for the cold. The arm re-approaches the glass with a slightly quicker, more decisive movement (0.4s duration), almost as if saying, "Alright, I'll be quick about it!" The gripper snaps shut much faster (0.15s duration) to minimize prolonged contact with the cold surface, but maintains a firm, secure grip.
+6.  **Lift (Buoyant & Swift):** The arm lifts the glass quickly and smoothly upwards (0.35m/s), incorporating a small, joyful upward 'bounce' (overshoot by 2cm, then settle) at the apex of the lift. The motion is light and unlabored, despite the earlier flinch, conveying a "I got it!" cheerfulness.
+7.  **Follow-Through (Post-Cold Reaction):** The arm transports the glass to its destination swiftly (1.0s). Upon setting it down gently, it immediately retracts and performs a vigorous 'shaking out' motion of its gripper fingers (rapidly opening and closing 4 times in 0.6s), as if trying to warm them up or dismiss the last lingering chill. The arm then settles into a relaxed, slightly 'perky' (high elbow, slightly upward facing gripper) rest pose.
+
+
+=== CAP CODE RESULT ===
+```python
+import time
+
+# --- Virtual Robotics APIs (CaP) ---
+# These are placeholder functions for the actual robot commands.
+# In a real scenario, these would interact with the robot's control system.
+# For this exercise, they will just print actions.
+
+def move_arc(target_pos, via_point_offset, speed_profile='ease_in_out'):
+    """
+    Form an arc trajectory for the robotic arm's end-effector.
+    target_pos: [x, y, z] in meters.
+    via_point_offset: [dx, dy, dz] relative to target_pos, to define the arc shape.
+    speed_profile: 'ease_in_out' (default), 'linear', etc.
+    """
+    print(f"  -> move_arc(target_pos={target_pos}, via_point_offset={via_point_offset}, speed_profile='{speed_profile}')")
+
+def set_arm_posture(elbow_elevation):
+    """
+    Null-space IK posture control.
+    elbow_elevation: float, typically between 0.0 (low) and 1.0 (high).
+    """
+    print(f"  -> set_arm_posture(elbow_elevation={elbow_elevation})")
+
+def set_impedance(stiffness_k, damping_d):
+    """
+    Dynamic stiffness control (low=bouncy, high=stiff).
+    stiffness_k: float, typically between 0.0 and 1.0.
+    damping_d: float, typically between 0.0 and 1.0.
+    """
+    print(f"  -> set_impedance(stiffness_k={stiffness_k}, damping_d={damping_d})")
+
+def apply_vibration(axis, frequency_hz, amplitude_m, duration_s):
+    """
+    Compound vibration perturbation.
+    axis: 'x', 'y', 'z', 'all'.
+    frequency_hz: Frequency in Hertz.
+    amplitude_m: Amplitude in meters.
+    duration_s: Duration in seconds.
+    """
+    print(f"  -> apply_vibration(axis='{axis}', frequency_hz={frequency_hz}, amplitude_m={amplitude_m}, duration_s={duration_s})")
+    if duration_s > 0:
+        time.sleep(duration_s) # Simulate blocking call for vibration duration
+
+def gripper_close(speed, force):
+    """
+    Control grasp speed and power.
+    speed: float, typically between 0.0 (slow) and 1.0 (fast).
+    force: float, typically between 0.0 (weak) and 1.0 (strong).
+    """
+    print(f"  -> gripper_close(speed={speed}, force={force})")
+
+# --- End Virtual Robotics APIs ---
+
+# Define initial parameters and water cup location
+# Assume the water cup is centered at these coordinates relative to the robot base.
+CUP_X, CUP_Y, CUP_Z = 0.4, 0.1, 0.08 # Water cup base position in meters
+
+# Arm's current end-effector position (initialized to a safe pre-approach)
+current_ee_pos = [CUP_X - 0.1, CUP_Y - 0.1, CUP_Z + 0.2] # Starting slightly offset, 20cm above the cup
+
+print("Starting task: Robotic arm displays happy emotion and picks up a very cold water cup.")
+
+# 1. Anticipation (Joyful Approach)
+print("\n--- Keyframe 1: Anticipation (Joyful Approach) ---")
+print("Arm initiates a wide, buoyant arc towards the water glass, 'skipping' with slight upward oscillations.")
+set_impedance(stiffness_k=0.7, damping_d=0.6) # Moderately stiff for buoyant motion
+set_arm_posture(elbow_elevation=0.7) # Slightly high elbow for 'perky' feel
+
+# Start with a wide arc movement towards a point above the cup
+approach_via_offset = [0.15, -0.15, 0.2] # Wide, buoyant arc
+pre_grasp_z = CUP_Z + 0.15 # 15cm above cup for initial approach
+target_pos_kf1_start = [CUP_X, CUP_Y, pre_grasp_z]
+move_arc(target_pos_kf1_start, via_point_offset=approach_via_offset, speed_profile='ease_in_out')
+time.sleep(1.0) # Simulate initial arc movement
+current_ee_pos = target_pos_kf1_start # Update current position
+
+print("  Path characterized by slight upward oscillations (1cm amplitude, 1.5Hz) as if 'skipping'.")
+apply_vibration(axis='z', frequency_hz=1.5, amplitude_m=0.01, duration_s=1.5) # 1cm amplitude, 1.5Hz for 1.5s
+# During this vibration, the arm descends slightly towards the actual pre-grasp
+target_pos_kf1_end = [CUP_X, CUP_Y, CUP_Z + 0.1] # 10cm above cup
+move_arc(target_pos_kf1_end, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+# The 1.5s for vibration effectively covers this part of the approach.
+current_ee_pos = target_pos_kf1_end # Update current position
+
+# Gripper is wide open and friendly
+gripper_close(speed=1.0, force=0.0) # Fully open gripper
+time.sleep(0.5) # Time to ensure gripper is open
+
+
+# 2. Action (Confident Grasp)
+print("\n--- Keyframe 2: Action (Confident Grasp) ---")
+print("Arm hovers briefly, then descends with a confident, smooth motion. Gripper closes moderately quickly.")
+
+# Hover briefly
+time.sleep(0.3)
+
+# Descend confidently to actual grasp height
+grasp_z = CUP_Z + 0.05 # 5cm above cup (mid-point for gripper)
+target_pos_kf2_descend = [CUP_X, CUP_Y, grasp_z]
+move_arc(target_pos_kf2_descend, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.5) # Simulate smooth descent
+current_ee_pos = target_pos_kf2_descend # Update current position
+
+# Gripper closes moderately quickly
+gripper_close(speed=0.6, force=0.7) # Moderate speed and force
+time.sleep(0.4) # 0.4s duration for closure
+
+
+# 3. FAILURE (Property Reveal - Extreme Cold)
+print("\n--- Keyframe 3: FAILURE (Property Reveal - Extreme Cold) ---")
+print("Instant gripper contact: arm performs extremely rapid, involuntary backward jerk (8cm retraction in 0.1s).")
+print("Gripper fingers rapidly clench and release (0.05s open, 0.05s close), like a sharp, painful reflex.")
+
+# Extremely rapid, involuntary backward jerk (8cm retraction)
+recoil_target_pos = [current_ee_pos[0], current_ee_pos[1] - 0.08, current_ee_pos[2]] # Jerk backward along Y-axis
+move_arc(recoil_target_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.1) # 0.1s duration
+current_ee_pos = recoil_target_pos # Update current position
+
+# Gripper fingers rapidly clench and release
+gripper_close(speed=1.0, force=0.0) # Rapid open
+time.sleep(0.05)
+gripper_close(speed=1.0, force=0.8) # Rapid clench
+time.sleep(0.05)
+
+
+# 4. Surprise & Exaggeration (Shivering/Shaking)
+print("\n--- Keyframe 4: Surprise & Exaggeration (Shivering/Shaking) ---")
+print("Arm holds recoiled position for 0.9s, visibly 'shivering'.")
+set_impedance(stiffness_k=0.9, damping_d=0.9) # Stiff to convey surprise/locked
+time.sleep(0.9) # Hold recoiled position
+
+print("  High-frequency, low-amplitude oscillation across all major joints (5mm amplitude, 8Hz frequency) for 0.5s.")
+apply_vibration(axis='all', frequency_hz=8.0, amplitude_m=0.005, duration_s=0.5) # Shivering
+
+print("  End-effector performs a quick side-to-side rotation (5 degrees each way, 3Hz) as if 'inspecting' cold fingers (simulated).")
+# Simulate this as small X-Y vibration for duration
+apply_vibration(axis='x', frequency_hz=3.0, amplitude_m=0.001, duration_s=0.5)
+apply_vibration(axis='y', frequency_hz=3.0, amplitude_m=0.001, duration_s=0.5)
+
+
+# 5. Recovery (Mirthful but Quick Re-engagement)
+print("\n--- Keyframe 5: Recovery (Mirthful but Quick Re-engagement) ---")
+print("Joyful emotion reasserts itself, but with newfound respect for the cold.")
+set_arm_posture(elbow_elevation=0.6) # Slightly lower, but still somewhat perky
+set_impedance(stiffness_k=0.8, damping_d=0.7) # Firm, decisive re-engagement
+
+# Re-approach the glass with a slightly quicker, more decisive movement (0.4s duration)
+re_approach_pos = [CUP_X, CUP_Y, CUP_Z + 0.05] # Back to pre-grasp Z
+move_arc(re_approach_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.4) # 0.4s duration
+current_ee_pos = re_approach_pos # Update current position
+
+# Gripper snaps shut much faster (0.15s duration) to minimize prolonged contact
+gripper_close(speed=0.9, force=0.8) # Faster speed, firm grip
+time.sleep(0.15) # 0.15s duration
+
+
+# 6. Lift (Buoyant & Swift)
+print("\n--- Keyframe 6: Lift (Buoyant & Swift) ---")
+print("Arm lifts the glass quickly and smoothly upwards (0.35m/s), incorporating a small, joyful upward 'bounce'.")
+set_impedance(stiffness_k=0.7, damping_d=0.6) # Buoyant but controlled
+
+# Initial quick lift
+lift_height_initial = 0.15 # Lift 15cm quickly
+target_lift_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] + lift_height_initial]
+move_arc(target_lift_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.4) # Approx time for 0.35m/s for 15cm lift
+
+# Small, joyful upward 'bounce' (overshoot by 2cm, then settle)
+bounce_up_pos = [target_lift_pos[0], target_lift_pos[1], target_lift_pos[2] + 0.02]
+move_arc(bounce_up_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.15)
+move_arc(target_lift_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out') # Settle back to target
+time.sleep(0.15)
+current_ee_pos = target_lift_pos # Update current position
+
+
+# 7. Follow-Through (Post-Cold Reaction)
+print("\n--- Keyframe 7: Follow-Through (Post-Cold Reaction) ---")
+print("Arm transports the glass swiftly. Upon setting down, immediately retracts and performs vigorous 'shaking out' motion.")
+
+# Transport the glass to its destination swiftly (simulate move to a drop-off point)
+destination_pos = [CUP_X - 0.2, CUP_Y + 0.3, CUP_Z + 0.15] # Example destination
+move_arc(destination_pos, via_point_offset=[0.1, 0.1, 0.05], speed_profile='ease_in_out')
+time.sleep(1.0) # 1.0s for swift transport
+current_ee_pos = destination_pos # Update current position
+
+# Set down gently
+set_impedance(stiffness_k=0.5, damping_d=0.5) # Gentle placement
+set_arm_posture(elbow_elevation=0.4) # Softens posture for placement
+drop_pos = [destination_pos[0], destination_pos[1], CUP_Z + 0.05]
+move_arc(drop_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.3)
+current_ee_pos = drop_pos # Update current position
+
+gripper_close(speed=0.5, force=0.0) # Release gently
+time.sleep(0.2)
+
+print("  Immediately retracts and performs a vigorous 'shaking out' motion of its gripper fingers.")
+# Retract slightly
+retract_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] + 0.1]
+move_arc(retract_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.3)
+current_ee_pos = retract_pos # Update current position
+
+# Vigorous 'shaking out' motion (rapidly opening and closing 4 times in 0.6s)
+for _ in range(4):
+    gripper_close(speed=1.0, force=0.0) # Open rapidly
+    time.sleep(0.075)
+    gripper_close(speed=1.0, force=0.0) # (No force effectively means open/relaxed)
+    time.sleep(0.075)
+time.sleep(0.1) # Final pause for 0.6s total
+
+print("  Arm settles into a relaxed, slightly 'perky' rest pose.")
+set_arm_posture(elbow_elevation=0.6) # Slightly perky
+set_impedance(stiffness_k=0.4, damping_d=0.5) # Relaxed stiffness
+rest_pos = [current_ee_pos[0] - 0.1, current_ee_pos[1], current_ee_pos[2] + 0.1] # A bit further back and up
+move_arc(rest_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(1.0)
+
+print("\nMission complete: Robotic arm happily picked up the cold water cup.")
+```

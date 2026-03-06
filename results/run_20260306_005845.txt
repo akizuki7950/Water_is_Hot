@@ -1,0 +1,233 @@
+=== TASK INPUT ===
+機械臂展現傷心的情感並拿起一個滑溜溜的水杯
+
+=== COT KEYFRAMES ===
+Here are the detailed motion keyframes generated:
+
+1.  **Posture (Anticipation - Sadness)**: The entire arm starts in a slightly slumped position, with joints exhibiting low stiffness. It moves towards the cup very slowly (taking 2.0s), with a slightly downward-arcing trajectory, as if burdened. The end-effector maintains a 'head-down' orientation, avoiding direct eye contact with the cup.
+2.  **Approach & Hesitation (Sadness)**: The gripper hovers 5cm above the cup for 1.0s. It performs a slow, shallow 2cm downward 'sigh' motion, followed by an equally slow upward recovery, before initiating the grasp.
+3.  **Grasp (Attempt - Sadness)**: The gripper opens slowly and closes gently around the cup over 0.8s, taking care not to apply excessive force.
+4.  **FAILURE (Property Reveal - Slippery)**: As the arm begins to lift the cup slowly (targeting 0.05m/s upwards), after only 1cm of vertical movement, the cup suddenly slips or rotates freely within the gripper's hold, then slides backward 2cm and drops back onto the surface with a small, distinct clink. The arm feels a sudden loss of load and jerks upwards an additional 1cm rapidly (0.1s) due to the unexpected release of weight.
+5.  **Surprise & Exaggerated Sadness**: The arm instantly freezes in place for 1.5s, "staring" down at the cup with a 5-degree downward rotation of the end-effector. Simultaneously, the entire arm slowly slumps downwards by 5cm over 0.8s, then slowly rises 2cm over 0.7s, performing a deep, visible 'sigh'. A continuous, very low-frequency (0.5Hz), low-amplitude (2mm) tremor runs through all major joints, simulating deep emotional distress.
+6.  **Recovery (Extreme Caution & Lingering Sadness)**: The arm re-approaches the cup with excruciating slowness (0.005m/s), taking 3.0s to reach the previous grasp position. The gripper's opening and closing are re-calibrated for a broader, more encompassing, and incredibly gentle grip, attempting to maximize surface area without undue pressure.
+7.  **Lift & Hold (Controlled Sadness)**: The gripper closes with minimal, consistent force. The lift is performed at an agonizingly slow pace (0.003m/s), taking 5.0s to raise the cup 10cm. The arm maintains very high joint stiffness but minimal force, ensuring no sudden movements. The previous low-frequency tremor persists throughout the lift.
+8.  **Follow-Through (Lingering Sadness)**: The arm moves the cup to its target destination with a heavy, deliberate slowness (0.02m/s). Upon setting the cup down gently, the arm lingers over it for 1.0s, performing one final, slow, 3cm downward 'sigh' before slowly and sadly retracting into a 'rest' position.
+
+
+=== CAP CODE RESULT ===
+```python
+import math
+
+def execute_task():
+    print("Starting task: Robotic arm expresses sad emotion and picks up a slippery glass.")
+
+    # Always get real positions from the perception system
+    cup_pos = get_object_position("水杯")
+    CUP_X, CUP_Y, CUP_Z = cup_pos[0], cup_pos[1], cup_pos[2]
+    
+    # Define a rest/start position for the arm
+    REST_POS_X, REST_POS_Y, REST_POS_Z = 0.5, 0.0, 0.4
+    
+    # Define a target placement position for the cup
+    TARGET_PLACE_X, TARGET_PLACE_Y, TARGET_PLACE_Z = CUP_X + 0.15, CUP_Y - 0.1, CUP_Z
+
+    # Initial move to a neutral, slightly slumped rest position
+    goto_position([REST_POS_X, REST_POS_Y, REST_POS_Z])
+    
+    # 1. Posture (Anticipation - Sadness)
+    print("\n--- Keyframe 1: Posture (Anticipation - Sadness) ---")
+    print("Arm starts in a slightly slumped position, low stiffness, moves towards cup slowly with downward-arcing trajectory.")
+    
+    set_arm_posture(elbow_elevation=0.0) # Slightly slumped posture
+    set_impedance(stiffness_k=0.1, damping_d=0.2) # Low stiffness for relaxed/burdened feel
+
+    # Move towards cup (target hover position), with a downward-arcing trajectory
+    target_hover_pos_kf1 = [CUP_X, CUP_Y, CUP_Z + 0.1]
+    # 'Head-down' orientation: slightly pitched forward
+    head_down_orientation = [0, math.radians(15), 0] # Roll, Pitch, Yaw
+
+    # Use move_arc to simulate the arcing trajectory. The blocking call itself handles the movement.
+    # The 'taking 2.0s' is for the overall emotional effect, so we idle for the duration after the move.
+    goto_position(target_hover_pos_kf1, target_orientation=head_down_orientation) 
+    idle_breathing(2.0) # Simulate the slow, burdened movement duration
+    
+
+    # 2. Approach & Hesitation (Sadness)
+    print("\n--- Keyframe 2: Approach & Hesitation (Sadness) ---")
+    print("Gripper hovers 5cm above the cup for 1.0s. Performs a slow, shallow 2cm downward 'sigh' motion.")
+    
+    # Hover 5cm above cup. Ensure gripper is open.
+    gripper_close(speed=1.0, force=0.0)
+    hover_pos_kf2 = [CUP_X, CUP_Y, CUP_Z + 0.05]
+    goto_position(hover_pos_kf2, target_orientation=head_down_orientation)
+    idle_breathing(1.0) # Hover duration
+
+    # Slow, shallow 2cm downward 'sigh' motion
+    current_pos_kf2 = get_current_position()
+    sigh_down_pos = [current_pos_kf2[0], current_pos_kf2[1], current_pos_kf2[2] - 0.02]
+    goto_position(sigh_down_pos, target_orientation=head_down_orientation)
+    idle_breathing(0.8) # Sigh down duration
+
+    # Equally slow upward recovery
+    goto_position(current_pos_kf2, target_orientation=head_down_orientation) # Back to hover position
+    idle_breathing(0.8) # Recovery up duration
+
+
+    # 3. Grasp (Attempt - Sadness)
+    print("\n--- Keyframe 3: Grasp (Attempt - Sadness) ---")
+    print("Gripper opens slowly and closes gently around the cup over 0.8s, taking care not to apply excessive force.")
+    
+    # Move to actual grasp height (just above cup base)
+    grasp_approach_pos = [CUP_X, CUP_Y, CUP_Z + 0.01] # 1cm above base
+    goto_position(grasp_approach_pos, target_orientation=head_down_orientation)
+    idle_breathing(0.5) # Time to descend for grasp
+
+    # Close gently, with low force
+    gripper_close(speed=0.1, force=0.3) # Slow closure speed, gentle force
+    idle_breathing(0.8) # Grasp closure duration
+
+
+    # 4. FAILURE (Property Reveal - Slippery)
+    print("\n--- Keyframe 4: FAILURE (Property Reveal - Slippery) ---")
+    print("Arm begins to lift slowly (0.05m/s upwards), after 1cm, cup suddenly slips, slides back 2cm, drops with clink.")
+    
+    # Attempt a 1cm lift
+    current_pos_kf4 = get_current_position()
+    lift_attempt_pos = [current_pos_kf4[0], current_pos_kf4[1], current_pos_kf4[2] + 0.01] # 1cm lift
+    move_arc(lift_attempt_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    idle_breathing(0.2) # Simulate 0.2s lift time
+
+    # Simulate cup slipping: gripper opens slightly, and a jolt
+    print("  Cup slips, slides backward 2cm, drops back onto surface with a small, distinct clink.")
+    gripper_close(speed=1.0, force=0.05) # Loosen grip significantly to simulate slip
+    apply_vibration(axis='z', frequency_hz=100.0, amplitude_m=0.0002, duration_s=0.05) # 'Clink' sound
+    
+    # The arm itself has moved up, but the cup is back at CUP_Z.
+    # We implicitly assume the gripper is now at 'lift_attempt_pos' but holding nothing,
+    # or just hovering slightly above the cup at CUP_Z if it slid back.
+    # To reflect the "slides backward 2cm" and "drops back onto surface", we move the EE back over the cup.
+    cup_slipped_back_pos = [CUP_X - 0.02, CUP_Y, CUP_Z] # Simulate cup sliding back and dropping
+    # The gripper should appear to be still over the general area of the cup after it slipped.
+    current_pos_after_slip = [CUP_X, CUP_Y, CUP_Z + 0.01] # Gripper ends up near the cup after it dropped
+
+    print("  Arm feels sudden loss of load and jerks upwards an additional 1cm rapidly (0.1s).")
+    recoil_pos = [current_pos_after_slip[0], current_pos_after_slip[1], current_pos_after_slip[2] + 0.01]
+    move_arc(recoil_pos, via_point_offset=[0,0,0], speed_profile='fast') # Rapid jerk
+    idle_breathing(0.1) # Recoil duration
+
+
+    # 5. Surprise & Exaggerated Sadness
+    print("\n--- Keyframe 5: Surprise & Exaggerated Sadness ---")
+    print("Arm instantly freezes for 1.5s, 'staring' down at cup (5-degree downward rotation).")
+    
+    set_impedance(stiffness_k=1.0, damping_d=1.0) # High stiffness to freeze
+    current_pos_kf5 = get_current_position()
+    
+    # 'Staring' down at cup with 5-degree additional downward rotation
+    stare_down_orientation = [0, math.radians(15 + 5), 0] # Original 15deg + 5deg more
+    goto_position(current_pos_kf5, target_orientation=stare_down_orientation)
+    idle_breathing(0.01) # Instantaneous freeze
+
+    print("  Simultaneously, arm slowly slumps downwards by 5cm over 0.8s, then slowly rises 2cm over 0.7s (deep 'sigh').")
+    set_impedance(stiffness_k=0.2, damping_d=0.3) # Softer for the slump/sigh
+    
+    slump_down_pos = [current_pos_kf5[0], current_pos_kf5[1], current_pos_kf5[2] - 0.05]
+    goto_position(slump_down_pos, target_orientation=stare_down_orientation)
+    idle_breathing(0.8) # Slump down duration
+
+    slump_up_pos = [slump_down_pos[0], slump_down_pos[1], slump_down_pos[2] + 0.02]
+    goto_position(slump_up_pos, target_orientation=stare_down_orientation)
+    idle_breathing(0.7) # Slump up duration
+
+    print("  Continuous, very low-frequency (0.5Hz), low-amplitude (2mm) tremor runs through all major joints.")
+    # The total duration of freeze + slump/rise is 1.5s + 0.8s + 0.7s = 3.0s.
+    apply_vibration(axis='all', frequency_hz=0.5, amplitude_m=0.002, duration_s=1.5) # Apply tremor for 1.5s during the 'sigh' phase.
+
+
+    # 6. Recovery (Extreme Caution & Lingering Sadness)
+    print("\n--- Keyframe 6: Recovery (Extreme Caution & Lingering Sadness) ---")
+    print("Arm re-approaches cup with excruciating slowness (0.005m/s), taking 3.0s to reach previous grasp position.")
+    
+    set_impedance(stiffness_k=0.5, damping_d=0.6) # Controlled but cautious
+    set_arm_posture(elbow_elevation=0.0) # Lingering sadness posture
+    
+    # Deactivate tremor before moving
+    apply_vibration(axis='all', frequency_hz=0.0, amplitude_m=0.0, duration_s=0.0)
+
+    # Move to previous grasp position (CUP_X, CUP_Y, CUP_Z + 0.01) with horizontal gripper.
+    # Current pitch is 20 deg (0.349 rad). Horizontal is 90 deg (1.57 rad).
+    horizontal_orientation = [0, math.radians(90), 0]
+    
+    target_re_approach_pos = [CUP_X, CUP_Y, CUP_Z + 0.01]
+    goto_position(target_re_approach_pos, target_orientation=horizontal_orientation)
+    idle_breathing(3.0) # Excruciating slowness duration
+
+    print("  Gripper's opening/closing re-calibrated for broader, more encompassing, incredibly gentle grip.")
+    gripper_close(speed=0.05, force=0.0) # Ensure wide open initially
+    idle_breathing(0.5)
+
+    # Re-grasp with adjusted parameters
+    gripper_close(speed=0.05, force=0.5) # Slow closure, firmer (but still gentle) force for slippery
+    idle_breathing(1.0) # Grasp duration
+
+
+    # 7. Lift & Hold (Controlled Sadness)
+    print("\n--- Keyframe 7: Lift & Hold (Controlled Sadness) ---")
+    print("Gripper closes with minimal, consistent force. Lift at agonizingly slow pace (0.003m/s), taking 5.0s to raise 10cm.")
+    
+    # Reaffirm grip with minimal, consistent force (already done in KF6, but for emphasis)
+    gripper_close(speed=0.05, force=0.5) 
+    
+    set_impedance(stiffness_k=1.0, damping_d=1.0) # Very high joint stiffness
+    current_pos_kf7 = get_current_position()
+    
+    # Lift 10cm very slowly. The blocking `move_arc` will move, `idle_breathing` ensures duration.
+    lift_target_pos_kf7 = [current_pos_kf7[0], current_pos_kf7[1], current_pos_kf7[2] + 0.10]
+    move_arc(lift_target_pos_kf7, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    
+    print("  Previous low-frequency tremor persists throughout the lift.")
+    apply_vibration(axis='all', frequency_hz=0.5, amplitude_m=0.002, duration_s=5.0) # Tremor during lift
+    # idle_breathing(5.0) is not needed as apply_vibration is blocking and takes 5.0s
+
+
+    # 8. Follow-Through (Lingering Sadness)
+    print("\n--- Keyframe 8: Follow-Through (Lingering Sadness) ---")
+    print("Arm moves cup to destination with heavy, deliberate slowness (0.02m/s).")
+    
+    # Deactivate tremor
+    apply_vibration(axis='all', frequency_hz=0.0, amplitude_m=0.0, duration_s=0.0)
+    
+    set_impedance(stiffness_k=0.3, damping_d=0.4) # Softer for placement, still cautious
+    set_arm_posture(elbow_elevation=0.0) # Lingering sadness posture
+
+    # Move to target destination (hover)
+    target_destination_hover = [TARGET_PLACE_X, TARGET_PLACE_Y, TARGET_PLACE_Z + 0.05]
+    goto_position(target_destination_hover, target_orientation=horizontal_orientation)
+    idle_breathing(2.0) # Simulate slow movement duration
+
+    print("  Upon setting down gently, arm lingers for 1.0s, performs final 3cm downward 'sigh'.")
+    final_placement_pos = [TARGET_PLACE_X, TARGET_PLACE_Y, TARGET_PLACE_Z]
+    goto_position(final_placement_pos, target_orientation=horizontal_orientation)
+    
+    idle_breathing(1.0) # Linger duration
+
+    current_pos_kf8 = get_current_position()
+    final_sigh_pos = [current_pos_kf8[0], current_pos_kf8[1], current_pos_kf8[2] - 0.03] # 3cm downward sigh
+    goto_position(final_sigh_pos, target_orientation=horizontal_orientation)
+    idle_breathing(0.8) # Sigh duration
+
+    print("  Slowly and sadly retracts into a 'rest' position.")
+    gripper_close(speed=0.01, force=0.0) # Very slow release
+    idle_breathing(1.0) # Release duration
+
+    # Retract to the initial rest position, with a sad final posture
+    final_rest_pos = [REST_POS_X, REST_POS_Y, REST_POS_Z - 0.05] # Even lower than initial rest
+    goto_position(final_rest_pos)
+    set_arm_posture(elbow_elevation=0.0) # Deepest slump
+    set_impedance(stiffness_k=0.05, damping_d=0.1) # Exhausted impedance
+    idle_breathing(2.0) # Hold final sad pose
+
+    print("\nMission complete: Robotic arm displayed sad emotion and picked up a slippery glass.")
+
+execute_task()
+```

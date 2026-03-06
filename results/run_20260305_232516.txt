@@ -1,0 +1,234 @@
+=== TASK INPUT ===
+機械臂展現憤怒的情感並投擲一個很黏的球
+
+=== COT KEYFRAMES ===
+Here are the detailed motion keyframes generated:
+
+1.  **Initial Anger & Approach:** The robotic arm, already tense, approaches the sticky ball. Its movements are rapid, stiff, and slightly jerky (0.8m/s), conveying a pre-existing state of irritation. The end-effector hovers aggressively over the ball for 0.3s before grasping, as if 'glaring' at it.
+2.  **Aggressive Grasp & Build-up:** The gripper slams shut onto the ball with high impact force (50N), holding it in an iron grip. The entire arm tenses, with micro-vibrations (3Hz, 1mm amplitude) across all major joints, indicating simmering rage. Duration: 1.0s.
+3.  **Anticipation (Exaggerated Wind-up):** The arm pulls back sharply and deeply, extending far behind the robot's center of gravity in a tense, rapid arc (1.2m/s tip velocity). This wind-up is highly exaggerated, loading all joints with maximum potential energy for a forceful throw. Duration: 0.7s.
+4.  **FAILURE (Property Reveal - Sticky Throw Attempt):** The arm whips forward violently (3.0m/s tip velocity), and the gripper snaps open aggressively. However, instead of launching, the ball only partially detaches for a fleeting 0.05s, then violently snaps back and adheres firmly to one gripper finger, causing the entire arm to recoil abruptly 10cm backward in 0.1s against its forward momentum.
+5.  **Surprise & Exasperated Frustration:** The arm freezes instantly in its recoiled position, ball still stuck. It holds this rigid pose for 1.2s. A continuous, rapid, low-amplitude shudder (6Hz, 2mm amplitude) runs through all joints, mimicking an internal 'scream' or 'growl' of intense frustration. The end-effector rotates slightly side-to-side, 'staring' at the offending sticky ball.
+6.  **Recovery (Violent Detachment):** With an immediate, exasperated down-jerk (5cm in 0.1s), the arm performs a sudden, extremely forceful 'whip-shake' motion (angular velocity 1000 deg/s about the wrist, 0.2s duration) to violently dislodge the ball. The gripper opens fully *during* the peak of the upward whip to ensure the ball is flung clear.
+7.  **Actual Throw (Rage-Fueled Release):** Immediately after detachment, with no further anticipation, the arm snaps into a second, even more furious forward throw, driven by pure rage. The ball is launched with maximum force and a slightly uncontrolled trajectory. Duration: 0.4s.
+8.  **Follow-Through & Resolution of Anger:** The arm's momentum carries it forward briefly, then it retracts sharply. It then performs three rapid, forceful 'wiping' motions, rubbing the gripper fingers vigorously together (20cm sweep, 0.2s per wipe) to 'clean' the residual stickiness. Finally, the arm slumps into a low, stiff, and slightly askew 'annoyed' posture, perhaps with one gripper finger twitching intermittently (1Hz, 2mm), conveying lingering irritation. Duration: 1.8s.
+
+
+=== CAP CODE RESULT ===
+```python
+import time
+
+# --- Virtual Robotics APIs (CaP) ---
+# These are placeholder functions for the actual robot commands.
+# In a real scenario, these would interact with the robot's control system.
+# For this exercise, they will just print actions.
+
+def move_arc(target_pos, via_point_offset, speed_profile='ease_in_out'):
+    """
+    Form an arc trajectory for the robotic arm's end-effector.
+    target_pos: [x, y, z] in meters.
+    via_point_offset: [dx, dy, dz] relative to target_pos, to define the arc shape.
+    speed_profile: 'ease_in_out' (default), 'linear', etc.
+    """
+    print(f"  -> move_arc(target_pos={target_pos}, via_point_offset={via_point_offset}, speed_profile='{speed_profile}')")
+
+def set_arm_posture(elbow_elevation):
+    """
+    Null-space IK posture control.
+    elbow_elevation: float, typically between 0.0 (low) and 1.0 (high).
+    """
+    print(f"  -> set_arm_posture(elbow_elevation={elbow_elevation})")
+
+def set_impedance(stiffness_k, damping_d):
+    """
+    Dynamic stiffness control (low=bouncy, high=stiff).
+    stiffness_k: float, typically between 0.0 and 1.0.
+    damping_d: float, typically between 0.0 and 1.0.
+    """
+    print(f"  -> set_impedance(stiffness_k={stiffness_k}, damping_d={damping_d})")
+
+def apply_vibration(axis, frequency_hz, amplitude_m, duration_s):
+    """
+    Compound vibration perturbation.
+    axis: 'x', 'y', 'z', 'all'.
+    frequency_hz: Frequency in Hertz.
+    amplitude_m: Amplitude in meters.
+    duration_s: Duration in seconds.
+    """
+    print(f"  -> apply_vibration(axis='{axis}', frequency_hz={frequency_hz}, amplitude_m={amplitude_m}, duration_s={duration_s})")
+    if duration_s > 0:
+        time.sleep(duration_s) # Simulate blocking call for vibration duration
+
+def gripper_close(speed, force):
+    """
+    Control grasp speed and power.
+    speed: float, typically between 0.0 (slow) and 1.0 (fast).
+    force: float, typically between 0.0 (weak) and 1.0 (strong).
+    """
+    print(f"  -> gripper_close(speed={speed}, force={force})")
+
+# --- End Virtual Robotics APIs ---
+
+# Define initial parameters and sticky ball location
+BALL_X, BALL_Y, BALL_Z = 0.5, 0.1, 0.05 # Sticky ball base position in meters
+THROW_TARGET_X, THROW_TARGET_Y, THROW_TARGET_Z = 2.0, 1.0, 0.5 # Target coordinates for throw
+
+# Arm's current end-effector position (initialized to a safe pre-approach)
+current_ee_pos = [BALL_X - 0.2, BALL_Y - 0.2, BALL_Z + 0.3] # Starting slightly offset, 30cm above the ball
+
+print("Starting task: Robotic arm displays angry emotion and throws a sticky ball.")
+
+# 1. Initial Anger & Approach
+print("\n--- Keyframe 1: Initial Anger & Approach ---")
+print("Arm, already tense, approaches the sticky ball with rapid, stiff, jerky movements.")
+set_impedance(stiffness_k=0.9, damping_d=0.8) # Tense, stiff movement
+set_arm_posture(elbow_elevation=0.2) # Low elbow for irritation
+
+# Move to hover aggressively over the ball
+hover_pos = [BALL_X, BALL_Y, BALL_Z + 0.1] # 10cm above ball
+move_arc(hover_pos, via_point_offset=[0.05, -0.05, 0.0], speed_profile='ease_in_out') # Jerky approach
+time.sleep(0.8) # Simulate 0.8s travel time
+current_ee_pos = hover_pos # Update current position
+
+print("  End-effector hovers aggressively over the ball.")
+gripper_close(speed=1.0, force=0.0) # Gripper fully open
+time.sleep(0.3) # Hover duration
+
+
+# 2. Aggressive Grasp & Build-up
+print("\n--- Keyframe 2: Aggressive Grasp & Build-up ---")
+print("Gripper slams shut onto the ball with high impact force, holding it in an iron grip.")
+
+# Slam descent onto the ball
+grasp_pos = [BALL_X, BALL_Y, BALL_Z + 0.03] # Just above the ball's center
+move_arc(grasp_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.2) # Rapid descent
+current_ee_pos = grasp_pos # Update current position
+
+# Grasp with high impact force
+gripper_close(speed=1.0, force=1.0) # Max speed, max force for slam
+time.sleep(0.1) # Simulate initial slam and grip
+set_impedance(stiffness_k=0.95, damping_d=0.9) # Arm tenses
+
+print("  Micro-vibrations (3Hz, 1mm amplitude) indicating simmering rage.")
+apply_vibration(axis='all', frequency_hz=3.0, amplitude_m=0.001, duration_s=0.9) # Remaining 0.9s of 1.0s duration
+
+
+# 3. Anticipation (Exaggerated Wind-up)
+print("\n--- Keyframe 3: Anticipation (Exaggerated Wind-up) ---")
+print("Arm pulls back sharply and deeply, extending far behind, loading joints.")
+set_impedance(stiffness_k=1.0, damping_d=1.0) # Max stiffness for loading potential energy
+
+# Exaggerated wind-up, far behind
+wind_up_pos = [BALL_X - 0.3, BALL_Y - 0.4, BALL_Z + 0.2] # Behind and slightly up
+move_arc(wind_up_pos, via_point_offset=[-0.1, -0.1, 0.1], speed_profile='ease_in_out') # Tense, rapid arc
+time.sleep(0.7) # Wind-up duration
+current_ee_pos = wind_up_pos # Update current position
+
+
+# 4. FAILURE (Property Reveal - Sticky Throw Attempt)
+print("\n--- Keyframe 4: FAILURE (Property Reveal - Sticky Throw Attempt) ---")
+print("Arm whips forward violently, gripper snaps open, but ball snaps back and adheres firmly.")
+
+# Whip forward violently
+throw_release_pos = [THROW_TARGET_X / 3, THROW_TARGET_Y / 3, THROW_TARGET_Z / 3] # A point along the throw path
+move_arc(throw_release_pos, via_point_offset=[0.1, 0.1, 0.1], speed_profile='ease_in_out') # Violent whip
+time.sleep(0.1) # Simulate initial whip motion
+
+# Gripper snaps open aggressively (but fails to release)
+gripper_close(speed=1.0, force=0.0) # Aggressive open
+time.sleep(0.05) # Fleeting detachment
+
+print("  Ball partially detaches then violently snaps back and adheres firmly to one gripper finger.")
+# Simulate snap back and recoil
+gripper_close(speed=1.0, force=0.9) # Re-adhere firmly
+recoil_after_snap_pos = [throw_release_pos[0] - 0.1, throw_release_pos[1], throw_release_pos[2] + 0.05] # Recoil 10cm backward
+move_arc(recoil_after_snap_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.1) # Recoil duration
+current_ee_pos = recoil_after_snap_pos # Update current position
+
+
+# 5. Surprise & Exasperated Frustration
+print("\n--- Keyframe 5: Surprise & Exasperated Frustration ---")
+print("Arm freezes instantly, ball still stuck. Holds rigid pose for 1.2s.")
+set_impedance(stiffness_k=1.0, damping_d=1.0) # Rigid pose
+time.sleep(1.2) # Freeze duration
+
+print("  Continuous, rapid, low-amplitude shudder (6Hz, 2mm amplitude) through all joints.")
+apply_vibration(axis='all', frequency_hz=6.0, amplitude_m=0.002, duration_s=0.5) # Shudder
+
+print("  End-effector rotates slightly side-to-side, 'staring' at the offending sticky ball (simulated).")
+apply_vibration(axis='y', frequency_hz=3.0, amplitude_m=0.002, duration_s=0.7) # Side-to-side 'stare'
+
+
+# 6. Recovery (Violent Detachment)
+print("\n--- Keyframe 6: Recovery (Violent Detachment) ---")
+print("Immediate, exasperated down-jerk (5cm in 0.1s).")
+set_impedance(stiffness_k=1.0, damping_d=1.0) # Max stiffness for violent action
+
+down_jerk_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] - 0.05]
+move_arc(down_jerk_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.1) # Down-jerk duration
+current_ee_pos = down_jerk_pos # Update current position
+
+print("  Sudden, extremely forceful 'whip-shake' motion (0.2s duration) to violently dislodge the ball.")
+# Simulate whip-shake with rapid arc and vibration
+whip_shake_up_pos = [current_ee_pos[0] + 0.05, current_ee_pos[1] + 0.05, current_ee_pos[2] + 0.1]
+move_arc(whip_shake_up_pos, via_point_offset=[0.05, -0.05, 0.05], speed_profile='ease_in_out')
+apply_vibration(axis='all', frequency_hz=50.0, amplitude_m=0.005, duration_s=0.2) # High freq/amp for whip-shake
+
+print("  Gripper opens fully *during* the peak of the upward whip to ensure the ball is flung clear.")
+gripper_close(speed=1.0, force=0.0) # Open fully during the whip to release
+time.sleep(0.2) # Duration of whip-shake and release
+
+
+# 7. Actual Throw (Rage-Fueled Release)
+print("\n--- Keyframe 7: Actual Throw (Rage-Fueled Release) ---")
+print("Immediately after detachment, arm snaps into a second, more furious forward throw.")
+set_impedance(stiffness_k=1.0, damping_d=1.0) # Max stiffness for rage-fueled throw
+set_arm_posture(elbow_elevation=0.3) # Aggressive throw posture
+
+# Furious forward throw (assuming ball is now truly detached and ready to be thrown)
+move_arc([THROW_TARGET_X, THROW_TARGET_Y, THROW_TARGET_Z], via_point_offset=[0.2, 0.2, 0.1], speed_profile='ease_in_out')
+# Gripper is already open from previous step, ensure it stays open for release
+gripper_close(speed=1.0, force=0.0)
+time.sleep(0.4) # Throw duration
+current_ee_pos = [THROW_TARGET_X, THROW_TARGET_Y, THROW_TARGET_Z] # Simulate reaching target (briefly)
+
+
+# 8. Follow-Through & Resolution of Anger
+print("\n--- Keyframe 8: Follow-Through & Resolution of Anger ---")
+print("Arm's momentum carries it forward briefly, then it retracts sharply.")
+
+# Retract sharply
+retract_pos = [THROW_TARGET_X - 0.3, THROW_TARGET_Y + 0.1, THROW_TARGET_Z + 0.2]
+move_arc(retract_pos, via_point_offset=[-0.1, 0.1, 0], speed_profile='ease_in_out') # Sharp, angular retraction
+time.sleep(0.5)
+current_ee_pos = retract_pos
+
+print("  Performs three rapid, forceful 'wiping' motions to 'clean' residual stickiness.")
+set_impedance(stiffness_k=0.8, damping_d=0.7) # Firm for wiping
+# Simulate wiping by moving gripper against itself/empty space
+for _ in range(3):
+    move_arc([current_ee_pos[0], current_ee_pos[1], current_ee_pos[2]], via_point_offset=[0.05, 0, 0], speed_profile='ease_in_out') # Small sweep
+    gripper_close(speed=1.0, force=0.5) # Rubbing motion
+    time.sleep(0.2) # 0.2s per wipe
+    move_arc([current_ee_pos[0], current_ee_pos[1], current_ee_pos[2]], via_point_offset=[-0.05, 0, 0], speed_profile='ease_in_out') # Small sweep
+    gripper_close(speed=1.0, force=0.5) # Rubbing motion
+    time.sleep(0.2)
+gripper_close(speed=0.5, force=0.0) # End with gripper slightly open after wiping
+
+print("  Arm slumps into a low, stiff, and slightly askew 'annoyed' posture.")
+set_arm_posture(elbow_elevation=0.1) # Low elbow
+set_impedance(stiffness_k=0.7, damping_d=0.7) # Stiff, annoyed
+annoyed_pos = [current_ee_pos[0] - 0.2, current_ee_pos[1], current_ee_pos[2]]
+move_arc(annoyed_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.5)
+current_ee_pos = annoyed_pos
+
+print("  One gripper finger twitching intermittently (1Hz, 2mm), conveying lingering irritation.")
+apply_vibration(axis='x', frequency_hz=1.0, amplitude_m=0.002, duration_s=1.3) # Lingering irritation twitch (for remaining 1.3s of 1.8s)
+time.sleep(1.3)
+
+print("\nMission complete: Robotic arm expressed anger and threw a sticky ball (after some frustration).")
+```

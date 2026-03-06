@@ -476,18 +476,14 @@ class GeminiAgent:
             User Task: {task}
             """
             
+            
             intent_response = self._call_gemini(intent_prompt)
-            try:
-                cleaned = intent_response.strip().strip('`').strip()
-                if cleaned.startswith('json'):
-                     cleaned = cleaned[4:].strip()
-                intent_data = json.loads(cleaned)
-                user_intent = intent_data.get("intent", "OTHER")
-            except Exception:
-                user_intent = "OTHER"
-                if "INIT_MOTION" in intent_response: user_intent = "INIT_MOTION"
-                elif "COMMENT_MOTION" in intent_response: user_intent = "COMMENT_MOTION"
-                elif "APPROVE_MOTION" in intent_response: user_intent = "APPROVE_MOTION"
+            user_intent = "OTHER"
+            if "INIT_MOTION" in intent_response: user_intent = "INIT_MOTION"
+            elif "COMMENT_MOTION" in intent_response: user_intent = "COMMENT_MOTION"
+            elif "APPROVE_MOTION" in intent_response: user_intent = "APPROVE_MOTION"
+            
+            first_reply = ""
             
             if user_intent in ["INIT_MOTION", "COMMENT_MOTION"]:
                 try:
@@ -495,57 +491,38 @@ class GeminiAgent:
                 except UnicodeEncodeError:
                     print(f"[Emotion CoT] {user_intent} intent detected...")
                 
-                # Fetch recent context if it's a comment
                 recent_history = ""
                 if user_intent == "COMMENT_MOTION":
-                    # Get last few messages to capture the previous keyframes and discussion
-                    recent_msgs = self.memory.get_history()[-6:] 
-                    for rmsg in recent_msgs:
+                    for rmsg in self.memory.get_history()[-6:]:
                         recent_history += f"{rmsg.get('role', 'unknown').upper()}: {rmsg.get('content', '')}\n"
                 
                 cot_result = generate_emotion_cot_keyframes(self, task, previous_context=recent_history)
                 
                 if cot_result and cot_result.keyframes:
-                    try:
-                        print("🧠 [Emotion CoT] Keyframes generated successfully. Pausing for user review.")
-                    except UnicodeEncodeError:
-                        print("[Emotion CoT] Keyframes generated successfully.")
-                    
-                    keyframe_text = "Here are the detailed motion keyframes for your review:\n\n"
+                    keyframe_text = "Here are the detailed motion keyframes generated:\n\n"
                     for i, k in enumerate(cot_result.keyframes, 1):
                         keyframe_text += f"{i}. {k}\n"
                     
-                    keyframe_text += "\n如果這份計畫沒有問題，請回覆「確認並轉換為程式碼」。若需要調整（例如太快、太大力），請直接輸入您的修改建議。"
+                    self.memory.add_entry("assistant", f"Keyframe Plan:\n{keyframe_text}")
                     
-                    # Store as assistant response and RETURN immediately to break the loop (Two-stage)
-                    self.memory.add_entry("assistant", keyframe_text)
-                    return keyframe_text
+                    from src.cap_generator import generate_cap_code
+                    first_reply = generate_cap_code(
+                        agent=self,
+                        task=task,
+                        keyframes=keyframe_text,
+                        thought_process=thought_process,
+                        retrieved_memory=self._latest_retrieved_memory,
+                        tool_list=tool_list
+                    )
                 else:
                     try:
                         print("⚠️ [Emotion CoT] Failed to generate keyframes. Proceeding normally.")
                     except UnicodeEncodeError:
                         print("[Emotion CoT] Failed to generate keyframes.")
-
-            elif user_intent == "APPROVE_MOTION":
-                try:
-                    print("✅ [Emotion CoT] User approved. Retrieving previous keyframes to generate CaP code...")
-                except UnicodeEncodeError:
-                    print("[Emotion CoT] User approved. Retrieving previous keyframes...")
+                    first_reply = self._call_gemini(initial_prompt)
+            else:
+                first_reply = self._call_gemini(initial_prompt)
                 
-                # Try to extract the last keyframes generated from memory
-                last_keyframes_str = ""
-                for msg in reversed(self.memory.get_history()[:-1]): # Exclude the very last message which is user's "approval"
-                    if msg.get('role') == 'assistant' and "Here are the detailed motion keyframes for your review" in msg.get('content', ''):
-                        last_keyframes_str = msg['content']
-                        break
-                
-                if last_keyframes_str:
-                     initial_prompt += f"\n\n--- EMOTION CoT APPROVED KEYFRAMES ---\nThe user has approved the following motion plan. Please translate these precise keyframes into executable CaP (Code as Policies) Python code:\n{last_keyframes_str}"
-                else:
-                     initial_prompt += f"\n\n--- EMOTION CoT APPROVED KEYFRAMES ---\nPlease proceed with generating the CaP Python code based on the established context in history."
-            # --- EMOTION + CAP TWO-STAGE MODIFICATION END ---
-            
-            first_reply = self._call_gemini(initial_prompt)
             tool_name, tool_args = self._extract_tool_call(first_reply)
 
             final_response = first_reply
@@ -583,6 +560,29 @@ class GeminiAgent:
                 final_response = self._call_gemini(follow_up_prompt)
 
             self.memory.add_entry("assistant", final_response)
+            
+            # --- Save Output to Results File ---
+            from datetime import datetime
+            import os
+            try:
+                results_dir = os.path.join(str(PROJECT_ROOT), "results")
+                os.makedirs(results_dir, exist_ok=True)
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                filename = os.path.join(results_dir, f"run_{timestamp}.txt")
+                
+                with open(filename, 'w', encoding='utf-8') as f:
+                    f.write(f"=== TASK INPUT ===\n{task}\n\n")
+                    f.write("=== COT KEYFRAMES ===\n")
+                    f.write(f"{locals().get('keyframe_text', 'N/A')}\n\n")
+                    f.write(f"=== CAP CODE RESULT ===\n{final_response}\n")
+                
+                try:
+                    print(f"📁 Execution trace saved to: {filename}")
+                except UnicodeEncodeError:
+                    print(f"Execution trace saved to: {filename}")
+            except Exception as e:
+                print(f"⚠️ Failed to save results to file: {e}")
+                
             return final_response
 
         except Exception as e:

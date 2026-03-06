@@ -1,0 +1,162 @@
+=== TASK INPUT ===
+機械臂充滿自信的舉起一顆極重的保齡球
+
+=== COT KEYFRAMES ===
+Here are the detailed motion keyframes for your review:
+
+1.  **Posture (Anticipation & Confidence)**: The robotic arm approaches the bowling ball with high, sweeping, exaggeratedly smooth arc motions, giving off an air of arrogance. The arm maintains a 'tall' posture (high z-axis extension), conveying a sense of disdain for the seemingly trivial task.
+2.  **Grasp**: The gripper closes firmly and quickly onto the ball. There is absolutely no hesitation, showing the robot's belief that this is an easy lift.
+3.  **FAILURE (Property Reveal - Heavy)**: The arm attempts a rapid, powerful upwards vertical lift (Targeting 0.5m/s). The arm jerks upwards confidently but immediately halts with a visible mechanical 'shudder' after only 1cm of movement. Simultaneously, the entire arm sags downwards by 3cm, as the massive weight abruptly overcomes the initial torque, pulling it back.
+4.  **Surprise & Struggle**: The arm freezes in this strained, slightly sagged position for 1.2s. Induce a high-frequency (e.g., 5Hz), low-amplitude (e.g., 2mm) vibration across all major joints, simulating motors straining at maximum capacity and expressing the robot's 'surprise' and immediate 'struggle' against the unexpected force.
+5.  **Recovery (Brute Force)**: The arrogant posture is completely abandoned. The arm lowers its entire center of mass dramatically, 'squatting' low as if bracing for immense effort. It then initiates a grueling, incredibly slow lift (0.005m/s), taking 6.0 full seconds to raise the ball just 10cm. The high-frequency vibration continues throughout this arduous lift, emphasizing the immense strain.
+6.  **Follow-Through (Exhaustion)**: Upon reaching the target height, the arm practically drops the ball onto the pedestal with a swift, uncontrolled descent (0.1s, 2cm). Instantly, all joint stiffness is released, causing the arm to slump downward limply by 5cm, 'panting' (simulated by rhythmic 2cm up/down movements of the end-effector at 1Hz for 3 seconds) from the exhausting effort.
+
+如果這份計畫沒有問題，請回覆「確認並轉換為程式碼」。若需要調整（例如太快、太大力），請直接輸入您的修改建議。
+
+=== CAP CODE RESULT ===
+```python
+import time
+
+# --- Virtual Robotics APIs (CaP) ---
+# These are placeholder functions for the actual robot commands.
+# In a real scenario, these would interact with the robot's control system.
+# For this exercise, they will just print actions.
+
+def move_arc(target_pos, via_point_offset, speed_profile='ease_in_out'):
+    print(f"  -> move_arc(target_pos={target_pos}, via_point_offset={via_point_offset}, speed_profile='{speed_profile}')")
+
+def set_arm_posture(elbow_elevation):
+    print(f"  -> set_arm_posture(elbow_elevation={elbow_elevation})")
+
+def set_impedance(stiffness_k, damping_d):
+    print(f"  -> set_impedance(stiffness_k={stiffness_k}, damping_d={damping_d})")
+
+def apply_vibration(axis, frequency_hz, amplitude_m, duration_s):
+    print(f"  -> apply_vibration(axis='{axis}', frequency_hz={frequency_hz}, amplitude_m={amplitude_m}, duration_s={duration_s})")
+    time.sleep(duration_s) # Simulate blocking call for vibration duration
+
+def gripper_close(speed, force):
+    print(f"  -> gripper_close(speed={speed}, force={force})")
+
+# --- End Virtual Robotics APIs ---
+
+# Initial conceptual position of the end-effector (arbitrary, relative to some base)
+# This helps in calculating relative movements for target_pos.
+# Assume the bowling ball is around x=0.2, y=0.0, z=0.05 (on a table).
+# The arm starts higher, ready to approach.
+current_x, current_y = 0.2, 0.0
+current_effective_z = 0.3 # Initial Z-height of the gripper before approaching the ball.
+
+print("Starting task: Robotic arm confidently lifts a very heavy bowling ball.")
+
+# 1. Posture (Anticipation & Confidence)
+print("\n--- Keyframe 1: Posture (Anticipation & Confidence) ---")
+print("Arm approaches the bowling ball with high, sweeping, exaggeratedly smooth arc motions, giving off an air of arrogance.")
+set_impedance(stiffness_k=0.9, damping_d=0.7) # Firm and confident movement
+set_arm_posture(elbow_elevation=0.8) # Tall, arrogant posture (high elbow)
+
+# Approaching the ball at a pre-grasp pose (just above it)
+pre_grasp_pos = [current_x, current_y, 0.15] # Z=0.15m for pre-grasp position
+via_point_arc = [current_x + 0.1, current_y - 0.1, 0.4] # High arc point for arrogance
+move_arc(pre_grasp_pos, via_point_arc, speed_profile='ease_in_out')
+time.sleep(1.5) # Assume 1.5 seconds for the sweeping approach
+current_effective_z = pre_grasp_pos[2]
+
+
+# 2. Grasp
+print("\n--- Keyframe 2: Grasp ---")
+print("Gripper closes firmly and quickly onto the ball. There is absolutely no hesitation.")
+# Move slightly down to fully encompass the ball before closing gripper
+grasp_down_pos = [current_x, current_y, current_effective_z - 0.08] # Move 8cm down to center on ball
+move_arc(grasp_down_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.3)
+current_effective_z = grasp_down_pos[2]
+
+gripper_close(speed=0.8, force=0.9) # Firm and quick grasp
+time.sleep(0.5) # Time for grasp to complete
+
+
+# 3. FAILURE (Property Reveal - Heavy)
+print("\n--- Keyframe 3: FAILURE (Property Reveal - Heavy) ---")
+print("Arm attempts a rapid, powerful upwards vertical lift but immediately halts with a visible mechanical 'shudder'.")
+print("Simultaneously, the entire arm sags downwards by 3cm.")
+
+# Attempt a rapid, powerful upwards vertical lift (1cm)
+attempted_lift_target_z = current_effective_z + 0.01
+move_arc([current_x, current_y, attempted_lift_target_z], via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.1) # Simulate quick initial jerk upwards and immediate halt
+
+# Mechanical 'shudder' and sag downwards by 3cm
+set_impedance(stiffness_k=0.2, damping_d=0.8) # Simulate loss of stiffness due to unexpected weight
+sag_target_z = current_effective_z - 0.03 # Sag 3cm from the Z where grasp completed
+move_arc([current_x, current_y, sag_target_z], via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.8) # Time for the sag to settle
+current_effective_z = sag_target_z
+set_arm_posture(elbow_elevation=0.6) # Slightly sagged posture
+
+
+# 4. Surprise & Struggle
+print("\n--- Keyframe 4: Surprise & Struggle ---")
+print("Arm freezes in this strained, slightly sagged position for 1.2s. Induce high-frequency, low-amplitude vibration.")
+# Freezes for 1.2s while vibrating
+apply_vibration(axis='all', frequency_hz=5.0, amplitude_m=0.002, duration_s=1.2)
+# The `apply_vibration` call includes the sleep duration, so no additional time.sleep here.
+
+
+# 5. Recovery (Brute Force)
+print("\n--- Keyframe 5: Recovery (Brute Force) ---")
+print("Arrogant posture abandoned. Arm 'squats' low, initiates grueling, slow lift (10cm over 6.0s) with continuous vibration.")
+set_arm_posture(elbow_elevation=0.2) # Squatting low for immense effort
+set_impedance(stiffness_k=1.0, damping_d=1.0) # Max stiffness for brute force
+
+# Initiate a grueling, incredibly slow lift (10cm over 6.0 full seconds)
+target_final_lift_z = current_effective_z + 0.10 # Lift 10cm from current sagged Z
+
+# Apply vibration continuously during the lift
+apply_vibration(axis='all', frequency_hz=5.0, amplitude_m=0.002, duration_s=6.0) # Blocking call
+# The `move_arc` below is conceptually happening during this 6s vibration
+move_arc([current_x, current_y, target_final_lift_z], via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(6.0) # Ensure the 6 seconds for the grueling lift (if `move_arc` is non-blocking)
+current_effective_z = target_final_lift_z
+
+
+# 6. Follow-Through (Exhaustion)
+print("\n--- Keyframe 6: Follow-Through (Exhaustion) ---")
+print("Arm drops ball, slumps downward limply, and 'pants'.")
+
+# Drop the ball onto the pedestal with a swift, uncontrolled descent (0.1s, 2cm)
+drop_target_z = current_effective_z - 0.02 # Drop 2cm from current lifted Z
+move_arc([current_x, current_y, drop_target_z], via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.1) # Time for swift descent
+current_effective_z = drop_target_z
+
+# Release gripper (gripper_close with force=0.0 simulates opening)
+gripper_close(speed=1.0, force=0.0)
+time.sleep(0.2) # Time to release
+
+# Instantly, all joint stiffness is released, causing the arm to slump downward limply by 5cm
+set_impedance(stiffness_k=0.1, damping_d=0.2) # Limp
+set_arm_posture(elbow_elevation=0.0) # Slumped downward
+slump_target_z = current_effective_z - 0.05 # Slump 5cm
+move_arc([current_x, current_y, slump_target_z], via_point_offset=[0,0,0], speed_profile='ease_in_out')
+time.sleep(0.5) # Time for the slump to settle
+current_effective_z = slump_target_z
+
+
+# 'Panting' (simulated by rhythmic 2cm up/down movements of the end-effector at 1Hz for 3 seconds)
+print("   Panting from exhaustion...")
+for _ in range(3): # 3 cycles, 1Hz rhythm (0.5s up, 0.5s down)
+    # Move up 2cm
+    panting_up_target_z = current_effective_z + 0.02
+    move_arc([current_x, current_y, panting_up_target_z], via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.5)
+    current_effective_z = panting_up_target_z
+    
+    # Move down 2cm
+    panting_down_target_z = current_effective_z - 0.02
+    move_arc([current_x, current_y, panting_down_target_z], via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.5)
+    current_effective_z = panting_down_target_z
+
+print("\nMission complete: Robotic arm lifted the very heavy bowling ball with exhaustion.")
+```

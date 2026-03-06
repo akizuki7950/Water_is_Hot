@@ -1,0 +1,216 @@
+=== TASK INPUT ===
+機械臂展現傷心的情感並拿起一個滑溜溜的水杯
+
+=== COT KEYFRAMES ===
+Here are the detailed motion keyframes generated:
+
+1.  **Anticipation (Slumped Sadness)**: The arm begins in a visibly 'slumped' and low-energy pose, with its end-effector slightly drooped. It takes 2.0s to slowly and reluctantly begin moving towards the water glass, with a slightly indirect and heavy trajectory. A subtle, prolonged 'sigh' is simulated by a 0.5s pause where the arm's joints soften slightly downwards before continuing its approach.
+2.  **Gentle Approach & Grasp**: The gripper opens slowly and widens just enough to encircle the glass. It approaches the glass at a very slow pace (0.02m/s), making contact with extreme delicacy. The gripper closes gently, taking 1.0s to apply minimal initial force around the glass, reflecting the arm's low energy and hesitant sadness.
+3.  **FAILURE (Property Reveal - Slippery)**: The arm attempts a slow, gentle upward lift (targeting 0.05m/s). After only 2cm of upward movement, the glass dramatically rotates and slips downwards by 1.5cm *within* the gripper's grasp, making a faint, unstable 'clink' or 'thump' sound. The arm visibly falters, dipping downwards 0.5cm instantly.
+4.  **Surprise & Immediate Correction (Flinch & Re-grip)**: The arm freezes abruptly for 0.6s, 'staring' at the slipping glass, all motion halting. This is followed by an immediate, almost involuntary 'flinch' where the arm's main body pulls back 1cm in 0.1s. Simultaneously, the gripper fingers perform a sudden, precise 'twitch' and clamp down with a significantly increased, yet controlled, force to stabilize the glass.
+5.  **Recovery (Burdened & Cautious Lift)**: The arm's posture seems to 'sag' further with a renewed sense of burden. It resumes the lift at an *extremely* slow and steady pace (0.008m/s), taking 5.0s to raise the glass by just 10cm. During this lift, the gripper maintains continuous, high-frequency, low-amplitude micro-adjustments (0.5mm amplitude at 5Hz) to simulate constantly re-balancing the slippery object.
+6.  **Follow-Through (Gentle Placement & Exhausted Retreat)**: The arm gently moves the glass to its destination (e.g., a table) with the same exaggerated slowness and care. It places the glass down with feather-light contact, taking 1.0s to release the grip by opening the fingers just enough to avoid any scraping. After release, the arm retracts extremely slowly (0.01m/s), returning to its initial slumped, low-energy 'sad' posture. It then executes a pronounced, sustained 'sigh' by slowly relaxing all its joints downwards over 2.0s, as if emotionally drained by the delicate, difficult task.
+
+
+=== CAP CODE RESULT ===
+```python
+import math
+
+def execute_task():
+    print("Starting task: Robotic arm expresses sad emotion and picks up a slippery glass.")
+
+    # Always get real positions from the perception system
+    cup_pos = get_object_position("水杯")
+    CUP_X, CUP_Y, CUP_Z = cup_pos[0], cup_pos[1], cup_pos[2]
+    
+    # Define an approximate initial home/rest position for the arm
+    # This also serves as a final sad rest position
+    HOME_REST_X, HOME_REST_Y, HOME_REST_Z = 0.5, 0.0, 0.35 
+    
+    # Define a target placement position for the cup
+    TARGET_PLACE_X, TARGET_PLACE_Y, TARGET_PLACE_Z = CUP_X + 0.15, CUP_Y - 0.1, CUP_Z
+
+    # Utility to calculate travel time for a given speed and distance
+    def get_travel_time(start_pos, end_pos, speed_mps):
+        distance = math.sqrt(
+            (end_pos[0] - start_pos[0])**2 +
+            (end_pos[1] - start_pos[1])**2 +
+            (end_pos[2] - start_pos[2])**2
+        )
+        # Ensure a minimum duration even if distance is very small to avoid division by zero or too fast
+        return distance / speed_mps if speed_mps > 0 else 0.01 
+
+    # --- Initial Setup ---
+    # Ensure gripper is initially open
+    gripper_close(speed=1.0, force=0.0)
+    
+    # Move to initial home/rest position
+    goto_position([HOME_REST_X, HOME_REST_Y, HOME_REST_Z])
+
+
+    # --- Keyframe 1: Anticipation (Slumped Sadness) ---
+    print("\n--- Keyframe 1: Anticipation (Slumped Sadness) ---")
+    print("Arm starts from a visibly 'slumped' and low-energy posture, with its end-effector slightly drooped.")
+    
+    # Set slumped posture and low energy impedance
+    set_arm_posture(elbow_elevation=0.0) # Lower elbow elevation for slumped look
+    set_impedance(stiffness_k=0.15, damping_d=0.25) # Low stiffness, low energy
+
+    # Target hover position 10cm above the cup
+    approach_target_pos_hover = [CUP_X, CUP_Y, CUP_Z + 0.10]
+    # End-effector slightly drooped (e.g., 15 degrees downward pitch)
+    drooped_orientation = [0.0, math.radians(15), 0.0] 
+
+    # Move slowly and reluctantly towards the glass (taking 2.0s)
+    current_ee_pos = get_current_position()
+    move_duration_kf1 = get_travel_time(current_ee_pos, approach_target_pos_hover, 0.05) # Approx 0.05 m/s speed
+    goto_position(approach_target_pos_hover, target_orientation=drooped_orientation)
+    
+    # Simulate the subtle, prolonged 'sigh' by a pause
+    print("  A subtle, prolonged 'sigh' is simulated by a 0.5s pause where the arm's joints soften slightly downwards.")
+    set_impedance(stiffness_k=0.1, damping_d=0.2) # Temporarily soften more for sigh
+    idle_breathing(0.5)
+    set_impedance(stiffness_k=0.15, damping_d=0.25) # Restore impedance after sigh
+    
+    # Ensure total time for approach and sigh meets the 2.0s expectation
+    idle_breathing(max(0, 2.0 - move_duration_kf1 - 0.5))
+
+
+    # --- Keyframe 2: Gentle Approach & Grasp ---
+    print("\n--- Keyframe 2: Gentle Approach & Grasp ---")
+    print("The gripper opens slowly and widens, approaches at 0.02m/s, making contact with extreme delicacy.")
+    
+    # Open gripper slowly
+    gripper_close(speed=0.1, force=0.0) 
+    
+    # Approach to just 0.5cm above the cup base for delicate contact
+    grasp_hover_pos = [CUP_X, CUP_Y, CUP_Z + 0.005] 
+    current_ee_pos = get_current_position()
+    move_duration_kf2_approach = get_travel_time(current_ee_pos, grasp_hover_pos, 0.02) # 0.02 m/s
+    goto_position(grasp_hover_pos, target_orientation=drooped_orientation)
+    idle_breathing(move_duration_kf2_approach) # Ensure slow approach duration
+
+    print("  The gripper closes gently, taking 1.0s to apply minimal initial force around the glass.")
+    gripper_close(speed=0.1, force=0.25) # Gentle closure, minimal force
+    idle_breathing(1.0) # 1.0s closure duration
+
+
+    # --- Keyframe 3: FAILURE (Property Reveal - Slippery) ---
+    print("\n--- Keyframe 3: FAILURE (Property Reveal - Slippery) ---")
+    print("Arm attempts a slow, gentle upward lift (0.05m/s). After only 2cm, glass slips downwards by 1.5cm.")
+    
+    # Attempt a 2cm upward lift
+    current_pos_before_slip = get_current_position()
+    lift_attempt_pos = [current_pos_before_slip[0], current_pos_before_slip[1], current_pos_before_slip[2] + 0.02] # Lift 2cm
+    move_arc(lift_attempt_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    
+    # Simulate glass slipping within gripper
+    print("  Glass dramatically rotates and slips downwards by 1.5cm *within* the gripper's grasp.")
+    # Slightly loosen grip to simulate slippage
+    gripper_close(speed=1.0, force=0.1) 
+    # Simulate the internal slip motion/sound with vibration
+    apply_vibration(axis='all', frequency_hz=30.0, amplitude_m=0.0001, duration_s=0.1) # Faint clink/thump
+
+    # Arm visibly falters, dipping downwards 0.5cm instantly
+    print("  The arm visibly falters, dipping downwards 0.5cm instantly.")
+    current_pos_after_slip_event = get_current_position()
+    falter_dip_pos = [current_pos_after_slip_event[0], current_pos_after_slip_event[1], current_pos_after_slip_event[2] - 0.005]
+    set_impedance(stiffness_k=0.08, damping_d=0.15) # Very limp/faltering impedance
+    goto_position(falter_dip_pos) # Instantaneous dip
+    idle_breathing(0.1) # Brief falter duration
+
+
+    # --- Keyframe 4: Surprise & Immediate Correction (Flinch & Re-grip) ---
+    print("\n--- Keyframe 4: Surprise & Immediate Correction (Flinch & Re-grip) ---")
+    print("Arm freezes abruptly for 0.6s, 'staring' at the slipping glass, all motion halting.")
+    
+    # Freeze with high stiffness
+    set_impedance(stiffness_k=1.0, damping_d=1.0) 
+    idle_breathing(0.6) # Freeze duration
+
+    # Involuntary 'flinch' where the arm's main body pulls back 1cm in 0.1s
+    print("  Followed by an immediate, almost involuntary 'flinch' where the arm's main body pulls back 1cm in 0.1s.")
+    current_pos_kf4 = get_current_position()
+    flinch_pos = [current_pos_kf4[0] - 0.01, current_pos_kf4[1], current_pos_kf4[2]] # Pull back 1cm on X-axis
+    goto_position(flinch_pos) # Assumes 'fast' implicitly or use goto_position directly
+    
+    # Simultaneously, gripper fingers perform a sudden, precise 'twitch' and clamp down with increased force.
+    print("  Simultaneously, the gripper fingers perform a sudden, precise 'twitch' and clamp down with significantly increased, yet controlled, force.")
+    # Re-center gripper over cup (assuming flinch moved it slightly off)
+    # This ensures gripper is over CUP_X, CUP_Y at current Z.
+    goto_position([CUP_X, CUP_Y, get_current_position()[2]], target_orientation=drooped_orientation)
+    gripper_close(speed=0.6, force=0.7) # Sudden twitch, significantly increased force
+    idle_breathing(0.5) # Time to clamp down
+
+
+    # --- Keyframe 5: Recovery (Burdened & Cautious Lift) ---
+    print("\n--- Keyframe 5: Recovery (Burdened & Cautious Lift) ---")
+    print("Arm's posture seems to 'sag' further. Resumes lift at extremely slow (0.008m/s) and steady pace, taking 5.0s for 10cm.")
+    
+    # Sag further with renewed sense of burden
+    set_arm_posture(elbow_elevation=-0.05) # Even lower elbow elevation
+    set_impedance(stiffness_k=0.3, damping_d=0.4) # Slightly softer for 'burdened' feel
+
+    # Calculate target for 10cm lift
+    current_pos_kf5 = get_current_position()
+    lift_target_pos_kf5 = [current_pos_kf5[0], current_pos_kf5[1], current_pos_kf5[2] + 0.10] # Lift 10cm
+    
+    # Since apply_vibration is blocking, we cannot perform continuous vibration *during*
+    # the motion from move_arc/goto_position simultaneously.
+    # We will perform the slow lift, and then simulate the micro-adjustments/re-balancing
+    # immediately after the lift is completed.
+
+    # Perform the lift slowly
+    move_arc(lift_target_pos_kf5, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    idle_breathing(5.0) # Ensure the 5.0s duration for the extremely slow lift
+
+    print("  During this lift, the gripper maintains continuous, high-frequency, low-amplitude micro-adjustments (0.5mm amplitude at 5Hz) to simulate constantly re-balancing the slippery object.")
+    # Apply vibration *after* the blocking lift, to represent the constant re-balancing effort.
+    apply_vibration(axis='all', frequency_hz=5.0, amplitude_m=0.0005, duration_s=1.5) # 1.5s of micro-adjustments
+
+
+    # --- Keyframe 6: Follow-Through (Gentle Placement & Exhausted Retreat) ---
+    print("\n--- Keyframe 6: Follow-Through (Gentle Placement & Exhausted Retreat) ---")
+    print("Arm gently moves the glass to its destination with exaggerated slowness and care.")
+    
+    # Restore impedance for controlled movement
+    set_impedance(stiffness_k=0.5, damping_d=0.6)
+    
+    # Move to hover above target placement position
+    target_place_hover_pos = [TARGET_PLACE_X, TARGET_PLACE_Y, TARGET_PLACE_Z + 0.05]
+    current_pos_kf6 = get_current_position()
+    move_duration_to_place = get_travel_time(current_pos_kf6, target_place_hover_pos, 0.01) # 0.01 m/s
+    goto_position(target_place_hover_pos, target_orientation=drooped_orientation)
+    idle_breathing(move_duration_to_place) # Slow move duration
+
+    print("  Places the glass down with feather-light contact, taking 1.0s to release the grip.")
+    # Lower to actual placement height
+    goto_position([TARGET_PLACE_X, TARGET_PLACE_Y, TARGET_PLACE_Z], target_orientation=drooped_orientation)
+    idle_breathing(0.5) # Settle duration
+
+    # Release grip with feather-light contact, slow opening
+    gripper_close(speed=0.05, force=0.0) 
+    idle_breathing(1.0) # 1.0s release duration
+
+    print("  After release, the arm retracts extremely slowly (0.01m/s), returning to its initial slumped, low-energy 'sad' posture.")
+    # Retract to the initial sad home position
+    final_retract_pos = [HOME_REST_X, HOME_REST_Y, HOME_REST_Z - 0.02] # Slightly lower than initial home
+    current_pos_after_release = get_current_position()
+    move_duration_retract = get_travel_time(current_pos_after_release, final_retract_pos, 0.01) # 0.01 m/s
+    goto_position(final_retract_pos, target_orientation=drooped_orientation)
+    idle_breathing(move_duration_retract) # Extremely slow retract duration
+
+    print("  Executes a pronounced, sustained 'sigh' by slowly relaxing all its joints downwards over 2.0s, as if emotionally drained.")
+    set_arm_posture(elbow_elevation=-0.1) # Deeper slump
+    set_impedance(stiffness_k=0.05, damping_d=0.1) # Very exhausted impedance
+    
+    # A final slight downward movement for the pronounced sigh
+    current_pos_before_final_sigh = get_current_position()
+    final_sigh_pos = [current_pos_before_final_sigh[0], current_pos_before_final_sigh[1], current_pos_before_final_sigh[2] - 0.01]
+    goto_position(final_sigh_pos)
+    idle_breathing(2.0) # Sustained sigh duration
+
+    print("\nMission complete: Robotic arm displayed sad emotion and picked up a slippery glass.")
+
+execute_task()
+```

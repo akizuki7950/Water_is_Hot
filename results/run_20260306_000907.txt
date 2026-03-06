@@ -1,0 +1,237 @@
+=== TASK INPUT ===
+機械臂展現傷心的情感並拿起一個滑溜溜的方塊
+
+=== COT KEYFRAMES ===
+Here are the detailed motion keyframes generated:
+
+1.  **Initial Posture (Sadness)**: The arm begins in a low, slumped 'rest' position. All major joints are slightly bent downwards and relaxed, conveying a heavy, burdened state. Hold this posture for 1.0s, with a subtle 0.5cm vertical 'droop' at the end-effector.
+2.  **Anticipation (Sigh & Slow Approach)**: The arm performs a slow, almost imperceptible 'sigh' motion: it droops an additional 2cm over 0.5s, then slowly rises back 1cm over 1.0s. It then begins a very slow, heavy, dragging movement towards the cube (0.05m/s), maintaining a low, arc-like trajectory, as if expending great effort. This approach takes 3.0s.
+3.  **Initial Grasp (Hesitant & Weak)**: The open gripper hovers above the cube for 0.8s, demonstrating clear hesitation. It then slowly closes (0.5s duration) around the cube, applying only moderate force (70% of max grip strength), as if lacking the energy for a firm, confident grasp.
+4.  **FAILURE (Property Reveal - Slippery)**: The arm attempts a slow, vertical lift (0.08m/s). After lifting the cube just 2cm, the cube suddenly and violently slips from the gripper's grasp, falling back to the surface with a small *clink* sound. The arm continues its upward trajectory for another 1cm (0.1s) *without* the cube, then instantly snaps to a halt with a visible mechanical 'shudder'.
+5.  **Surprise & Deeper Sadness**: The arm freezes in place for 1.2s, 'staring' downwards at the fallen cube. The end-effector slowly tilts downwards by 15 degrees over 0.5s, as if 'looking down' in sorrow. The gripper fingers then slowly and gently 'brush' against each other twice, for 0.8s, conveying a forlorn introspection or a resigned understanding of its own difficulty.
+6.  **Recovery (Resigned & Meticulous Re-grasp)**: The arm slowly lowers towards the cube (0.02m/s), approaching with extreme caution and a palpable sense of resignation. Instead of a full-surface grip, it re-configures the gripper to use only the very tips of the fingers to 'pinch' the cube from two opposite flat sides. The gripper closes with micrometer precision (0.8s duration), applying minimal but strategically focused force to prevent any further slipping.
+7.  **Lift (Fragile Hold)**: The arm lifts the cube vertically at an exceptionally slow pace (0.01m/s), maintaining maximum joint stiffness and a slightly lower center of gravity to avoid any jarring movements. This careful lift takes 4.0s for a modest 5cm elevation.
+8.  **Follow-Through (Sustained Burden)**: Once lifted, the arm doesn't move the cube far. It holds the cube delicately in front of its 'body' at a low height. All joints remain slightly bent and relaxed. The entire arm sways gently side-to-side (1Hz, 1cm amplitude) for 3.0s, conveying the continued burden and lingering sadness, as if cradling something fragile or simply too tired to move further.
+
+
+=== CAP CODE RESULT ===
+```python
+import time
+
+# --- Virtual Robotics APIs (CaP) ---
+# You have access to the following APIs in the global environment. Do NOT define them, just call them.
+def get_object_position(object_name: str) -> list[float]:
+    """Returns the [x, y, z] target position of an object. Possible names: 'cup'/'水杯', 'table'/'桌子'"""
+    # For this task, we'll assume a fixed position for the 'block'/'方塊'
+    if object_name == 'block' or object_name == '方塊':
+        return [0.45, 0.15, 0.05] # Example position for the block on a table
+    raise ValueError(f"Unknown object: {object_name}")
+
+def move_arc(target_pos: list[float], via_point_offset: list[float], speed_profile: str = 'ease_in_out'):
+    """Forms an arc trajectory to the target position."""
+    print(f"  -> move_arc(target_pos={target_pos}, via_point_offset={via_point_offset}, speed_profile='{speed_profile}')")
+
+def set_arm_posture(elbow_elevation: float):
+    """Null-space IK posture control. 0.0 is relaxed, higher is lifted/tense."""
+    print(f"  -> set_arm_posture(elbow_elevation={elbow_elevation})")
+
+def set_impedance(stiffness_k: float, damping_d: float):
+    """Dynamic stiffness control. Low k (e.g., 0.1) is bouncy/limp, high k (e.g., 1.0) is stiff/tense."""
+    print(f"  -> set_impedance(stiffness_k={stiffness_k}, damping_d={damping_d})")
+
+def apply_vibration(axis: str, frequency_hz: float, amplitude_m: float, duration_s: float):
+    """Compound vibration perturbation. axis can be 'x', 'y', 'z', or 'all'."""
+    print(f"  -> apply_vibration(axis='{axis}', frequency_hz={frequency_hz}, amplitude_m={amplitude_m}, duration_s={duration_s})")
+    if duration_s > 0:
+        time.sleep(duration_s) # Simulate blocking call for vibration duration
+
+def gripper_close(speed: float, force: float):
+    """Control grasp speed (0.0 to 1.0) and power (0.0 to 1.0). (Force 0.0 = open gripper, 1.0 = max grip)."""
+    print(f"  -> gripper_close(speed={speed}, force={force})")
+
+# --- End Virtual Robotics APIs ---
+
+
+def execute_task():
+    print("Starting task: Robotic arm displays sad emotion and picks up a slippery block.")
+
+    # Retrieve target object position using perception API
+    block_pos = get_object_position("方塊")
+    BLOCK_X, BLOCK_Y, BLOCK_Z = block_pos[0], block_pos[1], block_pos[2]
+
+    # Assume an initial safe/home position (conceptual, not explicitly given in keyframes)
+    current_ee_pos = [0.6, 0.0, 0.4]
+
+    # 1. Initial Posture (Sadness)
+    print("\n--- Keyframe 1: Initial Posture (Sadness) ---")
+    print("Arm begins in a low, slumped 'rest' position. Joints bent downwards and relaxed.")
+    set_arm_posture(elbow_elevation=0.1) # Low, relaxed elbow
+    set_impedance(stiffness_k=0.15, damping_d=0.3) # Bouncy/limp for sadness
+
+    # Move to a slumped position if not already there
+    slump_pos = [0.5, 0.05, 0.2] # Example low, slumped position
+    move_arc(slump_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    current_ee_pos = slump_pos
+    time.sleep(0.5)
+
+    print("  Subtle 0.5cm vertical 'droop' at the end-effector.")
+    droop_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] - 0.005]
+    move_arc(droop_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    current_ee_pos = droop_pos
+    time.sleep(0.5) # Total 1.0s hold for posture
+
+
+    # 2. Anticipation (Sigh & Slow Approach)
+    print("\n--- Keyframe 2: Anticipation (Sigh & Slow Approach) ---")
+    print("Arm performs a slow, almost imperceptible 'sigh' motion.")
+    # Droop additional 2cm
+    sigh_droop_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] - 0.02]
+    move_arc(sigh_droop_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.5)
+    current_ee_pos = sigh_droop_pos
+
+    # Rise back 1cm
+    sigh_rise_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] + 0.01]
+    move_arc(sigh_rise_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(1.0)
+    current_ee_pos = sigh_rise_pos
+
+    print("  Begins a very slow, heavy, dragging movement towards the cube (0.05m/s).")
+    # Calculate target hover position above the block
+    target_hover_pos = [BLOCK_X, BLOCK_Y, BLOCK_Z + 0.1] # 10cm above block
+    # Approximate distance for time calculation (rough estimate)
+    distance = ((target_hover_pos[0] - current_ee_pos[0])**2 + \
+                (target_hover_pos[1] - current_ee_pos[1])**2 + \
+                (target_hover_pos[2] - current_ee_pos[2])**2)**0.5
+    # The plan says "This approach takes 3.0s", so we'll enforce that duration
+    move_arc(target_hover_pos, via_point_offset=[0.0, 0.0, -0.05], speed_profile='ease_in_out') # Low arc trajectory
+    time.sleep(3.0)
+    current_ee_pos = target_hover_pos # Update current position
+
+
+    # 3. Initial Grasp (Hesitant & Weak)
+    print("\n--- Keyframe 3: Initial Grasp (Hesitant & Weak) ---")
+    print("Open gripper hovers above the cube for 0.8s, demonstrating clear hesitation.")
+    gripper_close(speed=1.0, force=0.0) # Ensure gripper is open
+    time.sleep(0.8) # Hesitation hover
+
+    print("  Slowly closes (0.5s duration) around the cube, applying moderate force (70% of max).")
+    grasp_pos = [BLOCK_X, BLOCK_Y, BLOCK_Z + 0.02] # Just above the block's top surface
+    move_arc(grasp_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.1) # Quick descent to grasp
+    gripper_close(speed=0.5, force=0.7) # Slow speed, moderate force
+    time.sleep(0.5) # Closure duration
+    current_ee_pos = grasp_pos
+
+
+    # 4. FAILURE (Property Reveal - Slippery)
+    print("\n--- Keyframe 4: FAILURE (Property Reveal - Slippery) ---")
+    print("Arm attempts a slow, vertical lift (0.08m/s).")
+    lift_height = 0.02 # 2cm lift
+    lift_duration = lift_height / 0.08 # 0.25 seconds for 2cm at 0.08m/s
+    
+    pre_slip_lift_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] + lift_height]
+    move_arc(pre_slip_lift_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(lift_duration) # Simulate partial lift before slip
+
+    print("  Cube suddenly and violently slips from the gripper's grasp, falling back to the surface.")
+    gripper_close(speed=1.0, force=0.0) # Simulate gripper opening/losing grip (object falls)
+    # No direct 'clink' sound API, but we acknowledge it.
+
+    print("  Arm continues its upward trajectory for another 1cm (0.1s) *without* the cube, then snaps to a halt with a visible mechanical 'shudder'.")
+    post_slip_lift_pos = [pre_slip_lift_pos[0], pre_slip_lift_pos[1], pre_slip_lift_pos[2] + 0.01] # 1cm more
+    move_arc(post_slip_lift_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.1)
+    current_ee_pos = post_slip_lift_pos # Update arm's position
+    set_impedance(stiffness_k=1.0, damping_d=1.0) # Snap to halt
+    apply_vibration(axis='all', frequency_hz=10.0, amplitude_m=0.001, duration_s=0.2) # Mechanical shudder
+    time.sleep(0.2) # To allow shudder duration to pass
+
+    
+    # 5. Surprise & Deeper Sadness
+    print("\n--- Keyframe 5: Surprise & Deeper Sadness ---")
+    print("Arm freezes in place for 1.2s, 'staring' downwards at the fallen cube.")
+    set_impedance(stiffness_k=0.9, damping_d=0.9) # Rigid but not max stiffness, for sorrowful freeze
+    time.sleep(1.2) # Freeze duration
+
+    print("  End-effector slowly tilts downwards by 15 degrees over 0.5s, as if 'looking down' in sorrow.")
+    # Simulate tilt by lowering elbow slightly while keeping end-effector relatively still
+    set_arm_posture(elbow_elevation=0.0) # Lower elbow further to simulate 'looking down'
+    time.sleep(0.5)
+
+    print("  Gripper fingers then slowly and gently 'brush' against each other twice, for 0.8s.")
+    for _ in range(2):
+        gripper_close(speed=0.2, force=0.1) # Gentle close (brush)
+        time.sleep(0.2)
+        gripper_close(speed=0.2, force=0.0) # Gentle open
+        time.sleep(0.2)
+    # Total duration for brushing is 0.8s (4 x 0.2s)
+
+
+    # 6. Recovery (Resigned & Meticulous Re-grasp)
+    print("\n--- Keyframe 6: Recovery (Resigned & Meticulous Re-grasp) ---")
+    print("Arm slowly lowers towards the cube (0.02m/s), approaching with extreme caution and resignation.")
+    set_impedance(stiffness_k=0.6, damping_d=0.8) # Cautious and resigned stiffness/damping
+
+    # Calculate distance to cube for duration
+    regrasp_hover_pos = [BLOCK_X, BLOCK_Y, BLOCK_Z + 0.03] # Hover very close
+    distance_to_regrasp = ((regrasp_hover_pos[0] - current_ee_pos[0])**2 + \
+                           (regrasp_hover_pos[1] - current_ee_pos[1])**2 + \
+                           (regrasp_hover_pos[2] - current_ee_pos[2])**2)**0.5
+    
+    # Ensure a minimum time if distance is very small
+    lower_duration = max(distance_to_regrasp / 0.02, 1.0) # At least 1.0s for 'slowly lowers'
+    move_arc(regrasp_hover_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(lower_duration)
+    current_ee_pos = regrasp_hover_pos
+
+    print("  Re-configures gripper to use only tips to 'pinch' the cube from two opposite flat sides.")
+    # Simulate re-configuration by moving slightly before final grasp (no direct 'pinch config' API)
+    pinch_pos = [BLOCK_X, BLOCK_Y, BLOCK_Z + 0.01] # Slightly lower for a tip-pinch grasp
+    move_arc(pinch_pos, via_point_offset=[0.005, 0.005, 0], speed_profile='ease_in_out') # Subtle adjustment
+    time.sleep(0.2)
+
+    print("  Gripper closes with micrometer precision (0.8s duration), applying minimal but strategically focused force.")
+    gripper_close(speed=0.1, force=0.3) # Very slow speed, minimal force
+    time.sleep(0.8) # Micrometer precision duration
+    current_ee_pos = pinch_pos
+
+
+    # 7. Lift (Fragile Hold)
+    print("\n--- Keyframe 7: Lift (Fragile Hold) ---")
+    print("Arm lifts the cube vertically at an exceptionally slow pace (0.01m/s).")
+    set_impedance(stiffness_k=1.0, damping_d=1.0) # Maximum joint stiffness
+    set_arm_posture(elbow_elevation=0.2) # Slightly lower CoG (less lifted elbow)
+
+    lift_final_height = 0.05 # 5cm elevation
+    lift_target_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] + lift_final_height]
+    
+    # Duration for 5cm elevation at 0.01m/s is 5s, but plan specifies 4.0s
+    move_arc(lift_target_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(4.0) # Enforce 4.0s lift duration
+    current_ee_pos = lift_target_pos
+
+
+    # 8. Follow-Through (Sustained Burden)
+    print("\n--- Keyframe 8: Follow-Through (Sustained Burden) ---")
+    print("Arm holds the cube delicately in front of its 'body' at a low height.")
+    set_arm_posture(elbow_elevation=0.15) # Slightly bent and relaxed joints
+    set_impedance(stiffness_k=0.2, damping_d=0.4) # Relaxed impedance
+
+    # Move to a holding position (e.g., slightly inward and low)
+    hold_pos = [current_ee_pos[0] - 0.1, current_ee_pos[1] + 0.05, current_ee_pos[2]]
+    move_arc(hold_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.5)
+    current_ee_pos = hold_pos
+
+    print("  Entire arm sways gently side-to-side (1Hz, 1cm amplitude) for 3.0s, conveying burden and lingering sadness.")
+    apply_vibration(axis='y', frequency_hz=1.0, amplitude_m=0.01, duration_s=3.0) # Side-to-side sway
+    # Maintain gripper close with current force
+    gripper_close(speed=0.1, force=0.3) # Keep the delicate grip
+
+    # Final state: return to a fully relaxed home or neutral pose (conceptual)
+    print("\nMission complete: Robotic arm displayed sad emotion and picked up a slippery block.")
+    gripper_close(speed=1.0, force=0.0) # Release the block
+
+execute_task()
+```

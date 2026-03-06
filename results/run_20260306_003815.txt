@@ -1,0 +1,283 @@
+=== TASK INPUT ===
+機械臂展現傷心的情感並拿起一個滑溜溜的水杯
+
+=== COT KEYFRAMES ===
+Here are the detailed motion keyframes generated:
+
+1.  **Anticipation (Sad Posture):** The robotic arm hangs low, end-effector slightly tilted downwards. All joints are visibly relaxed and slightly slumped. It remains motionless for 1.5s, performing a subtle, slow 1cm vertical drift downwards, as if "sighing" or gathering the minimal energy to begin.
+2.  **Slow, Hesitant Approach:** The arm begins to drift slowly towards the glass (0.05m/s), moving along a drooping, slightly wavy trajectory rather than a direct, efficient path. There is a distinct 0.3s pause midway through the approach, as if "hesitating" or momentarily losing focus, before continuing its languid movement.
+3.  **Grasp Attempt (Languid):** The gripper fingers slowly close around the glass at a low, even pressure (0.01m/s closure speed), taking 1.5s to fully attempt the initial grasp. The grip pressure is initially insufficient, reflecting the arm's listless state.
+4.  **FAILURE (Property Reveal - Slippery):** As the arm attempts a minimal, slow lift of the glass (1cm upwards in 0.1s), the glass instantly *slips downwards* within the gripper by 2cm, accompanied by a distinct, sharp "clink" sound (simulated by a rapid 0.05s, 0.5mm vertical jolt). The glass remains precariously held, but visibly askew.
+5.  **Surprise & Defeat:** The arm freezes abruptly for 0.8s, the glass still askew in its grasp. Instead of a jolt of anger, the arm performs a slow, subtle 1cm downward drift over this pause, conveying a sense of resigned "Oh, not again" or "I knew it" rather than a sharp startle. The gripper then very subtly re-tightens its grip, attempting to regain purchase on the glass.
+6.  **Recovery (Exaggerated Caution):** The arm carefully lowers the glass back onto the table at 0.02m/s. It then repositions the gripper with extreme slowness and deliberate precision (0.008m/s). This time, it uses an *extremely wide* initial opening, then closes the gripper with meticulously calculated, gentle, yet firm pressure, applying force incrementally while monitoring for any micro-slips.
+7.  **Slow, Precarious Lift:** The arm initiates an incredibly slow, deliberate vertical lift (0.007m/s) over 3.0s, raising the glass 15cm. During this lift, there are frequent, very subtle, momentary freezes (0.1s pauses every 5cm) and tiny micro-adjustments (0.5mm horizontal shifts) to compensate for perceived slippage, making the entire lift feel agonizingly fragile and precarious.
+8.  **Follow-Through (Weary Placement):** The arm slowly moves the glass to its final destination. It places the glass down with extreme gentleness, almost *too* gently, taking 1.0s to complete the downward motion, then hesitantly releases the grip. After releasing, the arm slowly retracts and returns to its initial slumped, low-energy posture, even dropping a few more centimeters than before, as if utterly drained and defeated by the effort.
+
+
+=== CAP CODE RESULT ===
+```python
+import time
+import math
+
+def execute_task():
+    print("Starting task: Robotic arm displays sad emotion and picks up a slippery glass.")
+
+    # Retrieve target object position using perception API
+    cup_pos = get_object_position("水杯")
+    CUP_X, CUP_Y, CUP_Z = cup_pos[0], cup_pos[1], cup_pos[2]
+
+    # Assume an initial safe/home position for the end-effector
+    current_ee_pos = [0.5, 0.0, 0.3]
+    # Assume a target placement position for the cup
+    TARGET_PLACE_X, TARGET_PLACE_Y, TARGET_PLACE_Z = CUP_X + 0.15, CUP_Y - 0.1, CUP_Z
+
+    # 1. Anticipation (Sad Posture)
+    print("\n--- Keyframe 1: Anticipation (Sad Posture) ---")
+    print("Arm hangs low, end-effector slightly tilted downwards. All joints relaxed and slumped.")
+    set_arm_posture(elbow_elevation=0.0) # Low, relaxed, slumped posture
+    set_impedance(stiffness_k=0.1, damping_d=0.2) # Visibly relaxed joints
+
+    # Remains motionless for 1.5s, subtle, slow 1cm vertical drift downwards
+    drift_down_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] - 0.01]
+    move_arc(drift_down_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(1.5) # Motionless + drift duration
+    current_ee_pos = drift_down_pos
+
+
+    # 2. Slow, Hesitant Approach
+    print("\n--- Keyframe 2: Slow, Hesitant Approach ---")
+    print("Arm drifts slowly towards the glass (0.05m/s), along a drooping, slightly wavy trajectory.")
+    gripper_close(speed=0.2, force=0.0) # Ensure gripper is open
+
+    # First segment of approach to an intermediate point
+    intermediate_pos_kf2 = [CUP_X - 0.1, CUP_Y + 0.05, CUP_Z + 0.15]
+    # Estimate time for first segment. Actual speed is not controllable directly by move_arc with duration.
+    # We will simulate the speed by dividing distance by target speed.
+    dist_to_intermediate = math.sqrt(
+        (intermediate_pos_kf2[0] - current_ee_pos[0])**2 +
+        (intermediate_pos_kf2[1] - current_ee_pos[1])**2 +
+        (intermediate_pos_kf2[2] - current_ee_pos[2])**2
+    )
+    time_to_intermediate = dist_to_intermediate / 0.05 if 0.05 > 0 else 1.0
+
+    move_arc(intermediate_pos_kf2, via_point_offset=[-0.02, 0.01, 0.02], speed_profile='ease_in_out') # Drooping, wavy
+    time.sleep(time_to_intermediate)
+    current_ee_pos = intermediate_pos_kf2
+
+    print("  Distinct 0.3s pause midway through the approach, before continuing its languid movement.")
+    time.sleep(0.3) # Hesitation pause
+
+    # Second segment of approach to pre-grasp position
+    target_pre_grasp_pos = [CUP_X, CUP_Y, CUP_Z + 0.08] # Hover above cup
+    dist_to_pre_grasp = math.sqrt(
+        (target_pre_grasp_pos[0] - current_ee_pos[0])**2 +
+        (target_pre_grasp_pos[1] - current_ee_pos[1])**2 +
+        (target_pre_grasp_pos[2] - current_ee_pos[2])**2
+    )
+    time_to_pre_grasp = dist_to_pre_grasp / 0.05 if 0.05 > 0 else 1.0
+
+    move_arc(target_pre_grasp_pos, via_point_offset=[0.01, -0.01, 0.01], speed_profile='ease_in_out') # Continuing languid
+    time.sleep(time_to_pre_grasp)
+    current_ee_pos = target_pre_grasp_pos
+
+
+    # 3. Grasp Attempt (Languid)
+    print("\n--- Keyframe 3: Grasp Attempt (Languid) ---")
+    print("Gripper fingers slowly close around the glass (0.01m/s closure speed), taking 1.5s.")
+    
+    # Move down to actual grasp height
+    grasp_approach_pos = [CUP_X, CUP_Y, CUP_Z + 0.01] # Just above cup
+    move_arc(grasp_approach_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.5) # Time to descend
+    current_ee_pos = grasp_approach_pos
+
+    gripper_close(speed=0.01, force=0.2) # Very slow closure, low pressure
+    time.sleep(1.5) # Full grasp attempt duration
+
+
+    # 4. FAILURE (Property Reveal - Slippery)
+    print("\n--- Keyframe 4: FAILURE (Property Reveal - Slippery) ---")
+    print("Arm attempts minimal, slow lift (1cm upwards in 0.1s), glass instantly *slips downwards* by 2cm.")
+    
+    # Minimal lift attempt
+    lift_pos_kf4 = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] + 0.01] # 1cm lift
+    move_arc(lift_pos_kf4, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.1) # Lift duration (intended)
+    current_ee_pos = lift_pos_kf4
+
+    # Glass slips downwards, gripper loses effective force
+    print("  Accompanied by a distinct, sharp 'clink' sound (simulated by a rapid 0.05s, 0.5mm vertical jolt).")
+    apply_vibration(axis='z', frequency_hz=100.0, amplitude_m=0.0005, duration_s=0.05) # Sharp jolt for 'clink'
+
+    gripper_close(speed=1.0, force=0.1) # Suddenly weakened grip
+    
+    # Simulate glass dropping 2cm relative to gripper
+    # Since gripper continued upwards, new EE position is previous + 0.01, glass dropped 0.02 relative to world.
+    # So effective EE position relative to the glass (world) is lower.
+    slip_drop_pos = [CUP_X, CUP_Y, CUP_Z] # Essentially back on table
+    move_arc(slip_drop_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.1) # Fast slip drop
+    current_ee_pos = slip_drop_pos # EE is now holding air, glass on table
+    
+    print("  The gripper continues its slow upward trajectory without the glass for another 2cm.")
+    post_slip_lift_air_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] + 0.02]
+    move_arc(post_slip_lift_air_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.4) # Time for 2cm lift without glass
+    current_ee_pos = post_slip_lift_air_pos
+
+
+    # 5. Surprise & Defeat
+    print("\n--- Keyframe 5: Surprise & Defeat ---")
+    print("Arm freezes abruptly for 0.8s, the glass still askew in its grasp (conceptual).")
+    set_impedance(stiffness_k=0.9, damping_d=1.0) # Freeze abruptly
+    time.sleep(0.8) # Freeze duration
+
+    print("  Performs a slow, subtle 1cm downward drift over this pause, conveying resigned 'Oh, not again'.")
+    drift_down_again_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] - 0.01]
+    move_arc(drift_down_again_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.8) # Drift during the pause
+    current_ee_pos = drift_down_again_pos
+
+    print("  Gripper then very subtly re-tightens its grip, attempting to regain purchase on the glass.")
+    gripper_close(speed=0.05, force=0.25) # Subtle re-tighten
+    time.sleep(0.5) # Duration for re-tighten (even if on air)
+
+
+    # 6. Recovery (Exaggerated Caution)
+    print("\n--- Keyframe 6: Recovery (Exaggerated Caution) ---")
+    print("Arm carefully lowers the glass back onto the table at 0.02m/s.")
+    set_impedance(stiffness_k=0.5, damping_d=0.6) # Slightly less rigid, more careful
+    set_arm_posture(elbow_elevation=0.05) # Slightly hunched, careful posture
+
+    # Lower back to just above the cup
+    lower_to_cup_pos = [CUP_X, CUP_Y, CUP_Z + 0.01]
+    dist_to_lower = math.sqrt(
+        (lower_to_cup_pos[0] - current_ee_pos[0])**2 +
+        (lower_to_cup_pos[1] - current_ee_pos[1])**2 +
+        (lower_to_cup_pos[2] - current_ee_pos[2])**2
+    )
+    time_to_lower = dist_to_lower / 0.02 if 0.02 > 0 else 1.0
+
+    move_arc(lower_to_cup_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(time_to_lower)
+    current_ee_pos = lower_to_cup_pos
+    
+    gripper_close(speed=1.0, force=0.0) # Release the poor grip completely
+    time.sleep(0.2) # Open duration
+
+    print("  Repositions gripper with extreme slowness and deliberate precision (0.008m/s).")
+    # Repositioning involves moving slightly away and then back down for a new approach
+    reposition_away_pos = [CUP_X - 0.02, CUP_Y, CUP_Z + 0.05]
+    move_arc(reposition_away_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.5) # Time to move away
+    current_ee_pos = reposition_away_pos
+
+    # Move to a new pre-cradle position
+    pre_cradle_pos = [CUP_X, CUP_Y, CUP_Z + 0.03]
+    dist_to_pre_cradle = math.sqrt(
+        (pre_cradle_pos[0] - current_ee_pos[0])**2 +
+        (pre_cradle_pos[1] - current_ee_pos[1])**2 +
+        (pre_cradle_pos[2] - current_ee_pos[2])**2
+    )
+    time_to_pre_cradle = dist_to_pre_cradle / 0.008 if 0.008 > 0 else 1.0
+
+    move_arc(pre_cradle_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(time_to_pre_cradle)
+    current_ee_pos = pre_cradle_pos
+    
+    print("  Uses an *extremely wide* initial opening, then closes gripper with meticulously calculated pressure.")
+    gripper_close(speed=1.0, force=0.0) # Ensure wide open (implicitly already open but for emphasis)
+    time.sleep(0.5) # Time for wide open state
+
+    # Move down to cradle height for closing
+    cradle_height_pos = [CUP_X, CUP_Y, CUP_Z + 0.01]
+    move_arc(cradle_height_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.5)
+    current_ee_pos = cradle_height_pos
+
+    gripper_close(speed=0.02, force=0.6) # Meticulously slow closure, firmer grip
+    time.sleep(2.0) # Longer closing duration for precision and incremental force
+
+
+    # 7. Slow, Precarious Lift
+    print("\n--- Keyframe 7: Slow, Precarious Lift ---")
+    print("Initiates incredibly slow, deliberate vertical lift (0.007m/s) over 3.0s, raising glass 15cm.")
+    set_impedance(stiffness_k=0.9, damping_d=1.0) # Max stiffness for precarious lift
+    set_arm_posture(elbow_elevation=0.1) # Maintaining hunched posture
+
+    lift_distance_kf7 = 0.15 # 15cm lift
+    lift_target_pos_kf7 = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] + lift_distance_kf7]
+    
+    # Simulate intermittent freezes and micro-adjustments during the lift
+    segments = 3 # For 15cm lift, 3 segments of 5cm each
+    segment_duration = 3.0 / segments # Total 3s lift duration
+    segment_lift_distance = lift_distance_kf7 / segments
+
+    for i in range(segments):
+        intermediate_lift_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] + segment_lift_distance]
+        move_arc(intermediate_lift_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+        time.sleep(segment_duration - 0.1) # Lift for segment minus pause
+        current_ee_pos = intermediate_lift_pos
+
+        print(f"  Subtle, momentary freeze (0.1s) and tiny micro-adjustment (0.5mm horizontal shifts) at segment {i+1}.")
+        time.sleep(0.1) # Pause for freeze
+        
+        # Simulate micro-adjustment (small horizontal move then back)
+        micro_adjust_offset = 0.0005 # 0.5mm
+        micro_adjust_pos = [current_ee_pos[0] + micro_adjust_offset, current_ee_pos[1], current_ee_pos[2]]
+        move_arc(micro_adjust_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+        time.sleep(0.1)
+        move_arc(current_ee_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out') # Move back
+        time.sleep(0.1)
+
+    # Ensure final position is reached if any segment timing was off
+    move_arc(lift_target_pos_kf7, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    current_ee_pos = lift_target_pos_kf7
+
+
+    # 8. Follow-Through (Weary Placement)
+    print("\n--- Keyframe 8: Follow-Through (Weary Placement) ---")
+    print("Arm slowly moves the glass to its final destination with extreme caution and slowness.")
+    set_impedance(stiffness_k=0.2, damping_d=0.3) # Softer impedance for weary placement
+    set_arm_posture(elbow_elevation=0.05) # Low, weary posture
+
+    # Move to target placement area
+    approach_place_pos = [TARGET_PLACE_X, TARGET_PLACE_Y, TARGET_PLACE_Z + 0.1]
+    move_arc(approach_place_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(1.5) # Slow approach to placement area
+    current_ee_pos = approach_place_pos
+
+    print("  Places the glass down *incredibly gently* (0.003m/s), taking 1.0s to complete downward motion.")
+    final_place_pos = [TARGET_PLACE_X, TARGET_PLACE_Y, TARGET_PLACE_Z]
+    
+    descent_dist_kf8 = math.sqrt(
+        (final_place_pos[0] - current_ee_pos[0])**2 +
+        (final_place_pos[1] - current_ee_pos[1])**2 +
+        (final_place_pos[2] - current_ee_pos[2])**2
+    )
+    descent_time_kf8 = descent_dist_kf8 / 0.003 if 0.003 > 0 else 1.0 # Ensure min 1.0s
+
+    move_arc(final_place_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(descent_time_kf8)
+    current_ee_pos = final_place_pos
+
+    print("  Hesitantly releases the grip. Gripper opens very slowly (0.7s).")
+    gripper_close(speed=0.05, force=0.0) # Slowly open gripper
+    time.sleep(0.7) # Opening duration
+
+    print("  Arm slowly retracts and returns to its initial slumped, low-energy posture, even dropping a few more centimeters.")
+    final_dejected_pos = [current_ee_pos[0] - 0.1, current_ee_pos[1], current_ee_pos[2] - 0.03] # Lower and retract
+    move_arc(final_dejected_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(1.5) # Retraction and slump duration
+    current_ee_pos = final_dejected_pos
+    
+    set_arm_posture(elbow_elevation=0.0) # Deeply dejected posture
+    set_impedance(stiffness_k=0.05, damping_d=0.1) # Utterly drained impedance
+    
+    print("  Holding this final pose for 2.0s.")
+    time.sleep(2.0) # Hold final pose
+
+    print("\nMission complete: Robotic arm displayed sad emotion and picked up a slippery glass.")
+
+execute_task()
+```

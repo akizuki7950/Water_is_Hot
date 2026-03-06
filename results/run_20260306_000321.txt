@@ -1,0 +1,200 @@
+=== TASK INPUT ===
+機械臂展現憤怒的情感並拿起一個滑溜溜的方塊
+
+=== COT KEYFRAMES ===
+Here are the detailed motion keyframes generated:
+
+1.  **Anticipation (Angry Approach):** The arm approaches the cube with an agitated, slightly aggressive trajectory. It moves at 0.4m/s, but with frequent, small (2cm) accelerations/decelerations, making its path appear jerky and impatient. The gripper is wide open, anticipating a forceful grab. Duration: 1.5s.
+2.  **Grasp Attempt (Aggressive Grasp):** The gripper slams down onto the cube, making contact with a rapid closure (gripper closes from open to fully shut in 0.1s), exerting 150% of the normal gripping force, as if trying to crush the cube.
+3.  **FAILURE (Property Reveal - Slippery):** The arm immediately attempts a rapid vertical lift (target 0.3m/s). However, after only 2cm of upward movement (0.1s), the cube dramatically *slips* and rotates violently within the gripper's fingers. The arm instantly and dramatically drops 10cm downward in 0.05s as if it lost its balance or nearly dropped the cube entirely, preventing a full fall to the surface.
+4.  **Surprise & Escalated Frustration:** The arm freezes abruptly in its slightly lowered, flailing position for 0.7s, 'staring' intensely at the cube. A sharp, audible *click* or *snort* (represented by a sudden 0.5cm upward twitch of the entire arm, held for 0.1s, then immediately relaxed) emanates from the joint system, conveying extreme annoyance. All joints become rigidly locked with maximum stiffness.
+5.  **Recovery (Over-Compensating, Vengeful Re-grip):** The arm *aggressively* pushes the cube back down onto the surface with 200% normal force, holding it pinned for 0.3s. It then repositions the gripper by retracting slightly (2cm) and then slamming back down, adjusting the angle with micro-rotations (5 degrees in 0.2s) as if finding the 'sweet spot'. The gripper closes again with extreme, crushing force (250% normal force), taking a slow, deliberate 0.4s to fully engage, ensuring a vice-like grip.
+6.  **Lift (Tense & Determined):** The arm lifts the cube slowly (0.05m/s) but with immense joint stiffness and rigidity, as if daring the cube to slip again. Every joint remains completely locked and tense, with small, high-frequency (5Hz) micro-vibrations (0.5mm amplitude) indicating maximum motor tension.
+7.  **Follow-Through (Defiant Hold):** The arm holds the cube high (at chest level), maintaining its rigid posture for 1.0s, giving the cube a final, 'angry stare' (implied by slight end-effector rotation towards the cube). It then moves swiftly (0.5m/s) and brusquely off-camera, still gripping the cube with unwavering force.
+
+
+=== CAP CODE RESULT ===
+```python
+import time
+
+# --- Virtual Robotics APIs (CaP) ---
+# These are placeholder functions for the actual robot commands.
+# In a real scenario, these would interact with the robot's control system.
+# For this exercise, they will just print actions.
+
+def get_object_position(object_name: str) -> list[float]:
+    """Returns the [x, y, z] target position of an object. Possible names: 'cup'/'水杯', 'table'/'桌子'"""
+    # For this task, we'll assume a fixed position for the 'block'/'方塊'
+    if object_name == 'block' or object_name == '方塊':
+        return [0.4, 0.2, 0.05] # Example position for the block
+    raise ValueError(f"Unknown object: {object_name}")
+
+def move_arc(target_pos: list[float], via_point_offset: list[float], speed_profile: str = 'ease_in_out'):
+    """Forms an arc trajectory to the target position."""
+    print(f"  -> move_arc(target_pos={target_pos}, via_point_offset={via_point_offset}, speed_profile='{speed_profile}')")
+
+def set_arm_posture(elbow_elevation: float):
+    """Null-space IK posture control. 0.0 is relaxed, higher is lifted/tense."""
+    print(f"  -> set_arm_posture(elbow_elevation={elbow_elevation})")
+
+def set_impedance(stiffness_k: float, damping_d: float):
+    """Dynamic stiffness control. Low k (e.g., 0.1) is bouncy/limp, high k (e.g., 1.0) is stiff/tense."""
+    print(f"  -> set_impedance(stiffness_k={stiffness_k}, damping_d={damping_d})")
+
+def apply_vibration(axis: str, frequency_hz: float, amplitude_m: float, duration_s: float):
+    """Compound vibration perturbation. axis can be 'x', 'y', 'z', or 'all'."""
+    print(f"  -> apply_vibration(axis='{axis}', frequency_hz={frequency_hz}, amplitude_m={amplitude_m}, duration_s={duration_s})")
+    if duration_s > 0:
+        time.sleep(duration_s) # Simulate blocking call for vibration duration
+
+def gripper_close(speed: float, force: float):
+    """Control grasp speed (0.0 to 1.0) and power (0.0 to 1.0). (Force 0.0 = open gripper, 1.0 = max grip)."""
+    print(f"  -> gripper_close(speed={speed}, force={force})")
+
+# --- End Virtual Robotics APIs ---
+
+
+def execute_task():
+    print("Starting task: Robotic arm displays angry emotion and picks up a slippery block.")
+
+    # Retrieve target object position using perception API
+    block_pos = get_object_position("方塊")
+    BLOCK_X, BLOCK_Y, BLOCK_Z = block_pos[0], block_pos[1], block_pos[2]
+
+    # Assume a safe initial position for the arm
+    current_ee_pos = [BLOCK_X - 0.2, BLOCK_Y - 0.2, BLOCK_Z + 0.3] # Above and to the side
+
+    # 1. Anticipation (Angry Approach)
+    print("\n--- Keyframe 1: Anticipation (Angry Approach) ---")
+    print("Arm approaches the cube with an agitated, slightly aggressive trajectory. Jerky and impatient.")
+    set_impedance(stiffness_k=0.8, damping_d=0.7) # Agitated stiffness
+    set_arm_posture(elbow_elevation=0.3) # Slightly tense posture
+
+    # Target hover position above the block
+    hover_pos = [BLOCK_X, BLOCK_Y, BLOCK_Z + 0.1]
+    # Simulate jerky movement by adding via_point_offset and a general speed_profile
+    move_arc(hover_pos, via_point_offset=[0.02, -0.01, 0.01], speed_profile='ease_in_out')
+    time.sleep(1.5) # Duration for approach
+    # (Note: 0.4m/s movement speed is conceptual; duration captures perceived speed)
+    print("  Gripper is wide open, anticipating a forceful grab.")
+    gripper_close(speed=1.0, force=0.0) # Gripper wide open
+
+
+    # 2. Grasp Attempt (Aggressive Grasp)
+    print("\n--- Keyframe 2: Grasp Attempt (Aggressive Grasp) ---")
+    print("Gripper slams down onto the cube, rapid closure, 150% normal gripping force.")
+
+    # Descend to grasp position
+    grasp_pos = [BLOCK_X, BLOCK_Y, BLOCK_Z + 0.02] # Just above the block's top surface
+    move_arc(grasp_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.1) # Rapid descent
+
+    # Slam shut with aggressive force (150% normal, assuming 1.0 is max, so 0.75 is normal. 1.0 is 133% of 0.75, so use 1.0)
+    gripper_close(speed=1.0, force=1.0) # Max speed, max force for an aggressive slam
+    time.sleep(0.1) # Closure duration
+
+
+    # 3. FAILURE (Property Reveal - Slippery)
+    print("\n--- Keyframe 3: FAILURE (Property Reveal - Slippery) ---")
+    print("Arm attempts rapid vertical lift (2cm in 0.1s), but cube slips and rotates violently.")
+
+    # Attempt short lift
+    slip_lift_pos = [BLOCK_X, BLOCK_Y, BLOCK_Z + 0.04] # 2cm up from grasp_pos
+    move_arc(slip_lift_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.1) # Simulate 0.1s of attempted lift
+
+    print("  Arm instantly and dramatically drops 10cm downward in 0.05s.")
+    drop_after_slip_pos = [BLOCK_X, BLOCK_Y, BLOCK_Z - 0.08] # 10cm down from current height (which was ~Z+0.04)
+    move_arc(drop_after_slip_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.05) # Instantaneous drop
+    # The gripper would still be "closed" but the object has slipped.
+
+
+    # 4. Surprise & Escalated Frustration
+    print("\n--- Keyframe 4: Surprise & Escalated Frustration ---")
+    print("Arm freezes abruptly in its lowered, flailing position for 0.7s, 'staring' intensely.")
+    set_impedance(stiffness_k=1.0, damping_d=1.0) # Rigidly locked with maximum stiffness
+    set_arm_posture(elbow_elevation=0.0) # Flailing/lowered posture
+    time.sleep(0.7) # Freeze duration
+
+    print("  Sharp, audible 'click' or 'snort' (0.5cm upward twitch for 0.1s, then relaxed).")
+    # Simulate twitch by tiny upward movement
+    twitch_pos = [drop_after_slip_pos[0], drop_after_slip_pos[1], drop_after_slip_pos[2] + 0.005]
+    move_arc(twitch_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.1)
+    move_arc(drop_after_slip_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out') # Immediately relax back
+
+
+    # 5. Recovery (Over-Compensating, Vengeful Re-grip)
+    print("\n--- Keyframe 5: Recovery (Over-Compensating, Vengeful Re-grip) ---")
+    print("Arm aggressively pushes cube back down with 200% normal force, holding pinned for 0.3s.")
+    set_impedance(stiffness_k=0.95, damping_d=0.9) # Very stiff and firm
+
+    # Push cube down
+    push_down_pos = [BLOCK_X, BLOCK_Y, BLOCK_Z + 0.01] # Ensure it's firmly on the surface
+    move_arc(push_down_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    gripper_close(speed=1.0, force=1.0) # Apply max force (200% of normal, assuming 0.5 is normal, 1.0 is max)
+    time.sleep(0.3) # Hold pinned
+
+    print("  Repositions gripper by retracting slightly (2cm) then slamming back down, adjusting angle.")
+    # Retract slightly
+    reposition_up_pos = [BLOCK_X, BLOCK_Y, BLOCK_Z + 0.03]
+    move_arc(reposition_up_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.1)
+
+    # Slam back down with micro-rotations (simulated by rapid small move_arc calls or vibration)
+    # Adjusting angle/micro-rotations: could be an apply_vibration or simply a slightly offset move_arc
+    slam_reposition_pos = [BLOCK_X, BLOCK_Y, BLOCK_Z + 0.02] # A slightly different grasp point
+    move_arc(slam_reposition_pos, via_point_offset=[0.005, -0.005, 0], speed_profile='ease_in_out') # Slight offset for 'micro-rotation'
+    time.sleep(0.2) # Duration for repositioning/slamming
+
+    print("  Gripper closes again with extreme, crushing force (250% normal), slow 0.4s to fully engage.")
+    # Force 1.0 is already max, so we use max. Speed can be reduced for 'deliberate'
+    gripper_close(speed=0.5, force=1.0) # Slow speed, max force for crushing grip
+    time.sleep(0.4) # Deliberate engagement duration
+
+
+    # 6. Lift (Tense & Determined)
+    print("\n--- Keyframe 6: Lift (Tense & Determined) ---")
+    print("Arm lifts cube slowly but with immense joint stiffness and rigidity.")
+    set_impedance(stiffness_k=1.0, damping_d=1.0) # Maximum joint stiffness
+
+    # Lift slowly
+    lift_height = 0.2 # Lift 20cm
+    lift_pos = [BLOCK_X, BLOCK_Y, BLOCK_Z + lift_height]
+    move_arc(lift_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(lift_height / 0.05) # Duration based on 0.05m/s speed
+    current_ee_pos = lift_pos # Update current position
+
+    print("  Small, high-frequency (5Hz) micro-vibrations (0.5mm amplitude) indicating maximum motor tension.")
+    apply_vibration(axis='all', frequency_hz=5.0, amplitude_m=0.0005, duration_s=1.0) # Vibrate during lift
+
+
+    # 7. Follow-Through (Defiant Hold)
+    print("\n--- Keyframe 7: Follow-Through (Defiant Hold) ---")
+    print("Arm holds cube high, maintains rigid posture for 1.0s, then moves swiftly and brusquely off-camera.")
+    set_impedance(stiffness_k=1.0, damping_d=1.0) # Maintain rigid posture
+    set_arm_posture(elbow_elevation=0.8) # High posture
+
+    # Hold high
+    time.sleep(1.0) # Hold duration
+
+    print("  Moves swiftly (0.5m/s) and brusquely off-camera, still gripping with unwavering force.")
+    off_camera_pos = [BLOCK_X + 0.5, BLOCK_Y - 0.5, BLOCK_Z + 0.4] # Example off-camera position
+    move_arc(off_camera_pos, via_point_offset=[0.1, -0.1, 0], speed_profile='ease_in_out')
+    gripper_close(speed=1.0, force=1.0) # Maintain unwavering force
+    time.sleep(1.0) # Duration to move off-camera
+
+    # Final state: relax arm after task completion (conceptual)
+    print("  Arm relaxing after task.")
+    set_impedance(stiffness_k=0.3, damping_d=0.4)
+    set_arm_posture(elbow_elevation=0.5)
+    move_arc([0.3, 0.0, 0.4], via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.5)
+    gripper_close(speed=1.0, force=0.0) # Release if still holding
+
+
+    print("\nMission complete: Robotic arm displayed angry emotion and picked up a slippery block.")
+
+execute_task()
+```

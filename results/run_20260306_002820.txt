@@ -1,0 +1,208 @@
+=== TASK INPUT ===
+機械臂展現傷心的情感並拿起一個滑溜溜的水杯
+
+=== COT KEYFRAMES ===
+Here are the detailed motion keyframes generated:
+
+1.  **Anticipation (Sadness Posture):** The arm is held low and slightly slumped, with visibly reduced joint stiffness, as if "sighing" (a slow 1.0s collapse of 1cm along the z-axis). A subtle, continuous tremor (1Hz, 0.5mm amplitude) runs through all major joints, conveying a feeling of internal weight and low energy.
+2.  **Slow, Hesitant Approach:** Begin moving the open gripper towards the water glass *extremely slowly* (0.02 m/s), taking 3.0s. The trajectory is not a smooth arc but slightly direct and heavy, reflecting reluctance. Maintain the subtle joint tremor throughout this movement.
+3.  **Initial Grasp (Distracted/Sad):** The gripper closes *slowly* (1.0s) and *tentatively* onto the glass, applying only a moderate grip force, perhaps slightly less than optimal due to the character's 'distracted' sadness. The sad posture and tremor are maintained.
+4.  **FAILURE (Property Reveal - Slippery):** Attempt a cautious vertical lift upwards at 0.08 m/s. After only 2cm of upward movement, the glass abruptly *slips* and rotates 5 degrees clockwise within the gripper, dropping 1.5cm downwards in a sharp 0.15s, making a subtle "clink" sound. The arm visibly loses its secure purchase.
+5.  **Surprise & Alarm:** The entire arm instantaneously *jerks* upwards by 4cm in 0.1s, stopping abruptly. All previous joint tremors cease completely, replaced by a rigid, high-stiffness freeze (0.7s). The arm "stares" intensely at the glass, its 'attention' sharply focused on preventing a full drop, momentarily overriding the sadness with raw alarm.
+6.  **Recovery (Secure Regrip):** React quickly: The gripper fingers snap shut with significantly increased force (e.g., 200% of the initial grip strength) over 0.3s. Simultaneously, the arm micro-adjusts its end-effector orientation (e.g., -2 degrees yaw) to achieve a more stable, encompassing, and reliable grip.
+7.  **Cautious, Sad Lift:** Resume lifting the glass, but now *much slower* (0.015 m/s) and with extreme caution. The initial tremor gradually returns to the joints over 1.5s, and the slumped, heavy posture re-establishes itself. The lift feels incredibly "heavy" despite the light object, conveying both the lingering sadness and the heightened effort to maintain a secure grip.
+8.  **Follow-Through (Defeated Placement):** Gently place the glass down on its target surface. The instant contact is made, the gripper *immediately* releases its grip, and the entire arm slumps downward by 5cm over 1.0s, as if completely deflating from exhaustion and sadness. The tremor intensifies slightly, then slowly fades to nothing as the arm settles into a deeply dejected, inactive pose.
+
+
+=== CAP CODE RESULT ===
+```python
+import time
+
+# --- Virtual Robotics APIs (CaP) ---
+# You have access to the following APIs in the global environment. Do NOT define them, just call them.
+def get_object_position(object_name: str) -> list[float]:
+    """Returns the [x, y, z] target position of an object. Possible names: 'cup'/'水杯', 'table'/'桌子'"""
+    # For this task, we'll assume a fixed position for the 'cup'/'水杯'
+    if object_name == 'cup' or object_name == '水杯':
+        return [0.4, 0.2, 0.08] # Example position for the cup on a table
+    raise ValueError(f"Unknown object: {object_name}")
+
+def move_arc(target_pos: list[float], via_point_offset: list[float], speed_profile: str = 'ease_in_out'):
+    """Forms an arc trajectory to the target position."""
+    print(f"  -> move_arc(target_pos={target_pos}, via_point_offset={via_point_offset}, speed_profile='{speed_profile}')")
+    # In a real environment, this would block until motion is complete, or be followed by time.sleep
+    # For simulation, actual duration will be controlled by subsequent time.sleep() calls.
+
+def set_arm_posture(elbow_elevation: float):
+    """Null-space IK posture control. 0.0 is relaxed, higher is lifted/tense."""
+    print(f"  -> set_arm_posture(elbow_elevation={elbow_elevation})")
+
+def set_impedance(stiffness_k: float, damping_d: float):
+    """Dynamic stiffness control. Low k (e.g., 0.1) is bouncy/limp, high k (e.g., 1.0) is stiff/tense."""
+    print(f"  -> set_impedance(stiffness_k={stiffness_k}, damping_d={damping_d})")
+
+def apply_vibration(axis: str, frequency_hz: float, amplitude_m: float, duration_s: float):
+    """Compound vibration perturbation. axis can be 'x', 'y', 'z', or 'all'."""
+    print(f"  -> apply_vibration(axis='{axis}', frequency_hz={frequency_hz}, amplitude_m={amplitude_m}, duration_s={duration_s})")
+    if duration_s > 0:
+        time.sleep(duration_s) # Simulate blocking call for vibration duration
+
+def gripper_close(speed: float, force: float):
+    """Control grasp speed (0.0 to 1.0) and power (0.0 to 1.0). (Force 0.0 = open gripper, 1.0 = max grip)."""
+    print(f"  -> gripper_close(speed={speed}, force={force})")
+
+# --- End Virtual Robotics APIs ---
+
+
+def execute_task():
+    print("Starting task: Robotic arm displays sad emotion and picks up a slippery glass.")
+
+    # Retrieve target object position using perception API
+    cup_pos = get_object_position("水杯")
+    CUP_X, CUP_Y, CUP_Z = cup_pos[0], cup_pos[1], cup_pos[2]
+
+    # Assume an initial safe/home position for the end-effector
+    current_ee_pos = [0.5, 0.0, 0.3]
+    # Assume a target placement position for the cup
+    TARGET_PLACE_X, TARGET_PLACE_Y, TARGET_PLACE_Z = CUP_X + 0.15, CUP_Y - 0.1, CUP_Z
+
+
+    # 1. Anticipation (Sadness Posture)
+    print("\n--- Keyframe 1: Anticipation (Sadness Posture) ---")
+    print("Arm held low and slightly slumped, reduced joint stiffness, as if 'sighing' (1.0s collapse of 1cm).")
+    set_arm_posture(elbow_elevation=0.05) # Low, slumped posture
+    set_impedance(stiffness_k=0.1, damping_d=0.2) # Reduced joint stiffness
+
+    # Simulate 1cm collapse along z-axis
+    sigh_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] - 0.01]
+    move_arc(sigh_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(1.0) # Collapse duration
+    current_ee_pos = sigh_pos
+
+    print("  Subtle, continuous tremor (1Hz, 0.5mm amplitude) runs through all major joints.")
+    apply_vibration(axis='all', frequency_hz=1.0, amplitude_m=0.0005, duration_s=1.0) # Tremor for 1s after sigh
+
+
+    # 2. Slow, Hesitant Approach
+    print("\n--- Keyframe 2: Slow, Hesitant Approach ---")
+    print("Move open gripper towards the water glass *extremely slowly* (0.02 m/s), taking 3.0s.")
+    gripper_close(speed=0.2, force=0.0) # Ensure gripper is open
+
+    # Target just above the cup for initial approach
+    target_pre_grasp_pos = [CUP_X, CUP_Y, CUP_Z + 0.1]
+    move_arc(target_pre_grasp_pos, via_point_offset=[0.02, -0.01, 0.03], speed_profile='ease_in_out') # Slightly direct and heavy trajectory
+    time.sleep(3.0) # Enforce 3.0s approach duration
+    current_ee_pos = target_pre_grasp_pos
+    # Tremor is implied to continue visually from KF1's setup or residual emotion. No new explicit vibration API call.
+
+
+    # 3. Initial Grasp (Distracted/Sad)
+    print("\n--- Keyframe 3: Initial Grasp (Distracted/Sad) ---")
+    print("Gripper closes *slowly* (1.0s) and *tentatively* onto the glass, moderate grip force.")
+    # Move down to grasp position
+    grasp_pos_kf3 = [CUP_X, CUP_Y, CUP_Z + 0.01] # 1cm above cup for initial contact
+    move_arc(grasp_pos_kf3, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.5) # Time for arm to reach grasp position
+    current_ee_pos = grasp_pos_kf3
+    
+    gripper_close(speed=0.1, force=0.3) # Slow, tentative, moderate force
+    time.sleep(1.0) # Gripper closing duration
+    # Sad posture and tremor implied to be maintained.
+
+
+    # 4. FAILURE (Property Reveal - Slippery)
+    print("\n--- Keyframe 4: FAILURE (Property Reveal - Slippery) ---")
+    print("Attempt a cautious vertical lift upwards at 0.08 m/s. After 2cm (approx 0.25s), glass abruptly *slips*.")
+    lift_distance_pre_slip = 0.02 # 2cm upward movement
+    lift_duration_pre_slip = lift_distance_pre_slip / 0.08 # Approximately 0.25s
+
+    lift_pos_kf4 = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] + lift_distance_pre_slip]
+    move_arc(lift_pos_kf4, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(lift_duration_pre_slip)
+    current_ee_pos = lift_pos_kf4
+
+    print("  Glass slips and drops 1.5cm downwards in a sharp 0.15s. Arm visibly loses secure purchase.")
+    gripper_close(speed=1.0, force=0.05) # Force drops significantly, barely holding
+    
+    # Simulate the 1.5cm drop by moving the end-effector downwards slightly
+    slip_drop_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] - 0.015]
+    move_arc(slip_drop_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.15) # Sharp drop duration
+    current_ee_pos = slip_drop_pos
+    # "clink" sound is textual.
+
+
+    # 5. Surprise & Alarm
+    print("\n--- Keyframe 5: Surprise & Alarm ---")
+    print("Entire arm instantaneously *jerks* upwards by 4cm in 0.1s, stopping abruptly.")
+    jerk_up_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] + 0.04] # 4cm jerk up
+    move_arc(jerk_up_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(0.1) # Jerk duration
+    current_ee_pos = jerk_up_pos
+
+    print("  All previous joint tremors cease. Replaced by a rigid, high-stiffness freeze (0.7s).")
+    # To cease tremors, we assume apply_vibration with duration 0 effectively stops it.
+    apply_vibration(axis='all', frequency_hz=0.0, amplitude_m=0.0, duration_s=0.0)
+    set_impedance(stiffness_k=0.9, damping_d=1.0) # Rigid, high-stiffness freeze
+    time.sleep(0.7) # Freeze duration
+    # Arm "stares" intensely at the glass is textual.
+
+
+    # 6. Recovery (Secure Regrip)
+    print("\n--- Keyframe 6: Recovery (Secure Regrip) ---")
+    print("React quickly: Gripper fingers snap shut with significantly increased force (200% of initial 0.3 force = 0.6) over 0.3s.")
+    gripper_close(speed=1.0, force=0.6) # Snap shut, increased force
+    time.sleep(0.3) # Closing duration
+    # Micro-adjustment of end-effector orientation is implied to achieve a more stable grip.
+
+
+    # 7. Cautious, Sad Lift
+    print("\n--- Keyframe 7: Cautious, Sad Lift ---")
+    print("Resume lifting glass, *much slower* (0.015 m/s) with extreme caution. Lift takes 5.0s for 5cm.")
+    set_arm_posture(elbow_elevation=0.05) # Re-establish slumped posture
+    set_impedance(stiffness_k=0.8, damping_d=0.9) # High stiffness, conveying heightened effort
+
+    lift_distance_kf7 = 0.05 # 5cm lift
+    lift_target_pos_kf7 = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] + lift_distance_kf7]
+    
+    # "Initial tremor gradually returns to the joints over 1.5s"
+    # Due to blocking API, apply vibration for 1.5s, then let the move continue.
+    apply_vibration(axis='all', frequency_hz=1.0, amplitude_m=0.0005, duration_s=1.5)
+
+    move_arc(lift_target_pos_kf7, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(5.0 - 1.5) # Remaining lift time after tremor start
+    current_ee_pos = lift_target_pos_kf7
+    # The lift feels "heavy" is implied by posture and impedance.
+
+
+    # 8. Follow-Through (Defeated Placement)
+    print("\n--- Keyframe 8: Follow-Through (Defeated Placement) ---")
+    print("Gently place glass down on target surface. Noticeable downward tilt.")
+    set_arm_posture(elbow_elevation=0.08) # Noticeable downward tilt
+    set_impedance(stiffness_k=0.2, damping_d=0.3) # Soften impedance for weariness
+
+    descent_duration_kf8 = 2.0 # 2.0s duration for exaggerated gentleness
+    move_arc([TARGET_PLACE_X, TARGET_PLACE_Y, TARGET_PLACE_Z], via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(descent_duration_kf8)
+    current_ee_pos = [TARGET_PLACE_X, TARGET_PLACE_Y, TARGET_PLACE_Z]
+
+    print("  Instant contact, gripper *immediately* releases grip. Arm slumps downward by 5cm over 1.0s.")
+    gripper_close(speed=1.0, force=0.0) # Immediately release grip
+    time.sleep(0.2) # Brief time for release
+
+    # Arm slumps downward
+    final_slump_pos = [current_ee_pos[0], current_ee_pos[1], current_ee_pos[2] - 0.05]
+    move_arc(final_slump_pos, via_point_offset=[0,0,0], speed_profile='ease_in_out')
+    time.sleep(1.0) # Slump duration
+    current_ee_pos = final_slump_pos
+
+    print("  Tremor fades. Arm settles into a deeply dejected, inactive pose.")
+    apply_vibration(axis='all', frequency_hz=0.0, amplitude_m=0.0, duration_s=0.0) # Cease tremor
+    set_arm_posture(elbow_elevation=0.0) # Deeply dejected posture
+    set_impedance(stiffness_k=0.05, damping_d=0.1) # Most relaxed, inactive impedance
+    time.sleep(1.0) # Hold final pose
+
+    print("\nMission complete: Robotic arm displayed sad emotion and picked up a slippery glass.")
+
+execute_task()
+```
