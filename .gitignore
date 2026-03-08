@@ -23,9 +23,9 @@ share/python-wheels/
 MANIFEST
 
 # Virtual Environments
-venv/
-env/
-ENV/
+/venv/
+/env/
+/ENV/
 .env
 .venv
 env.bak/
